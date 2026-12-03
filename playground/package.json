@@ -4,12 +4,18 @@
   "version": "0.0.0",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "postinstall": "node node_modules/electron/install.js"
   },
   "dependencies": {
     "@thirty-coder/electron-base-kit": "file:.."
   },
   "devDependencies": {
     "electron": "^45.6.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron"
+    ]
   }
 }
