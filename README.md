@@ -65,6 +65,26 @@ bootstrap(config)
 
 `updater` 打开后要填 `update`，`license` 打开后要填 `publicKey`。
 
+## 配置存储
+
+`app.config.json` 是只读的项目配置。用户数据（窗口尺寸、上次打开的目录）用 `settings`：
+
+```ts
+import { settings } from '@thirty-coder/electron-base-kit'
+
+settings.get('window.bounds', { width: 1200, height: 800 })
+settings.set('window.bounds', { width: 1440, height: 900, x: 100, y: 80 })
+settings.has('window.bounds')
+settings.remove('window.bounds')
+settings.all()
+settings.onChange('window.bounds', (bounds) => { /* ... */ })
+settings.filePath
+```
+
+键是点分字符串，平铺存在 `<userData>/settings.json`。读走内存，写防抖 100ms，退出前同步落盘。文件损坏会改名成 `settings.bad.json` 留档，按空数据启动。
+
+`bootstrap` 之后才能用，提前访问会抛错。
+
 ## 升级
 
 ```bash

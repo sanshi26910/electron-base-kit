@@ -7,4 +7,7 @@ export type {
   WindowConfig,
 } from './types'
 
+export type { SettingsApi } from './src/settings'
+
 export { bootstrap } from './src/bootstrap'
+export { settings } from './src/settings'
