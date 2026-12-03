@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Electron 桌面应用基础能力",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sanshi26910/electron-base-kit.git"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
