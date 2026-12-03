@@ -1,0 +1,15 @@
+{
+  "name": "playground",
+  "private": true,
+  "version": "0.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "@thirty/electron-base-kit": "file:.."
+  },
+  "devDependencies": {
+    "electron": "^45.6.0"
+  }
+}

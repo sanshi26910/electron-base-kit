@@ -1,0 +1,83 @@
+# @thirty/electron-base-kit
+
+Electron 桌面应用的基础能力，业务项目以 npm 依赖引入。
+
+## 包含什么
+
+16 项运行时能力，开箱即用。
+
+| 能力 | 说明 | 开关 |
+| --- | --- | --- |
+| 窗口管理 | 创建、多屏适配、记忆位置和尺寸 | 常开 |
+| 单实例锁 | 二次启动唤起已有窗口，不开第二个 | 常开 |
+| 安全基线 | contextIsolation、CSP、外链拦截、禁用 webview | 常开 |
+| 日志 | 分级、落盘、按天轮转、一键导出 | 常开 |
+| 崩溃捕获 | 主进程 + 渲染进程，本地留存 | 常开 |
+| IPC 契约 | 类型安全的通道定义，不手写 channel 字符串 | 常开 |
+| 配置存储 | 用户配置持久化，区分用户可改与只读 | 常开 |
+| 自动更新 | Windows 静默更新，macOS 未签名时引导下载 | `updater` |
+| 授权校验 | 非对称签名、离线验签、机器绑定 | `license` |
+| 系统托盘 | 托盘图标、右键菜单、未读角标 | `tray` |
+| 系统通知 | 原生通知 + 点击回调 | `notify` |
+| 全局快捷键 | 注册/注销、冲突检测 | `shortcut` |
+| 文件对话框 | 打开、保存、选目录 | `dialog` |
+| 剪贴板 | 文本、图片读写 | `clipboard` |
+| 开机自启 | 登录项注册 | `autolaunch` |
+| deep link | 协议注册与参数解析 | `deeplink` |
+
+带开关的能力在 `app.config.json` 里控制，关掉就不会初始化。
+
+## 用法
+
+业务项目在 `electron/main.ts` 里调用：
+
+```ts
+import { bootstrap } from '@thirty/electron-base-kit'
+import config from '../app.config.json'
+
+bootstrap(config)
+```
+
+框架不读配置文件，config 由项目传入。
+
+## 配置
+
+`app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：
+
+```json
+{
+  "appId": "com.example.my-app",
+  "productName": "My App",
+  "protocol": "myapp",
+  "features": {
+    "updater": true,
+    "license": false,
+    "tray": false
+  },
+  "update": {
+    "provider": "generic",
+    "url": "https://dl.example.com/myapp"
+  },
+  "license": { "publicKey": "" },
+  "window": { "width": 1200, "height": 800, "minWidth": 900, "minHeight": 600 }
+}
+```
+
+`updater` 打开后要填 `update`，`license` 打开后要填 `publicKey`。
+
+## 升级
+
+```bash
+pnpm up @thirty/electron-base-kit
+pnpm dev
+```
+
+## 开发
+
+```bash
+pnpm build        # 产出 dist
+pnpm typecheck    # 只做类型检查
+cd playground && pnpm start   # 在最小环境里验证
+```
+
+本包怎么改见 [MAINTAINING.md](./MAINTAINING.md)。

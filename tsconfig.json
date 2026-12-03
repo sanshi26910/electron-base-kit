@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "strict": true,
+    "declaration": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "noUnusedLocals": false,
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["index.ts", "types.ts", "src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "playground"]
+}
