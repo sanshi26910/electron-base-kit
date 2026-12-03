@@ -40,14 +40,11 @@ electron-base-kit/
 ## 发布新版本
 
 ```bash
-pnpm release            # 按提交信息推断版本类型
-pnpm release --dry-run  # 只看推断结果，不执行
-pnpm release minor      # 手动指定，覆盖推断
+pnpm release <patch|minor|major>
+pnpm release minor --dry-run   # 只看版本号，不执行
 ```
 
-版本类型从上一个 tag 之后的提交推断：有 `BREAKING CHANGE` 或 `feat!:` / `fix!:` 就是 major，有 `feat:` 就是 minor，其余 patch。所以提交信息必须按 `feat: xxx` / `fix: xxx` 的格式写，推断才准。
-
-推断完会列出参与判断的提交，回车确认才继续。然后依次做：检查工作区干净 → 类型检查 → 构建 → 校验 `dist` 产物 → 改版本号 → 推送 tag。
+版本类型必须显式传，不传直接报错退出。脚本打印包名、本地版本、npm 上的版本、下一版本，然后依次做：检查工作区干净 → 类型检查 → 构建 → 校验 `dist` 产物 → 改版本号 → 推送 tag。
 
 **实际发布由 GitHub Actions 完成。** 推 tag 后触发 `.github/workflows/release.yml`，用 OIDC 认证发布，不需要任何 token。
 
