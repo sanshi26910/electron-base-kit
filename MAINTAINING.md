@@ -43,7 +43,7 @@ electron-base-kit/
 pnpm release patch   # 或 minor / major
 ```
 
-脚本做五件事：检查工作区干净 → 类型检查和构建 → 校验 `dist` 产物 → `npm version` → 推送 tag。
+脚本先打印包名、本地版本、npm 上的版本、下一版本，然后依次做：检查工作区干净 → 类型检查 → 构建 → 校验 `dist` 产物 → 改版本号 → 推送 tag。
 
 **实际发布由 GitHub Actions 完成。** 推 tag 后触发 `.github/workflows/release.yml`，用 OIDC 认证发布，不需要任何 token。
 

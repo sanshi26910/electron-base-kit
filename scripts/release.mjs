@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -13,19 +13,46 @@ if (!['patch', 'minor', 'major'].includes(bump)) {
 }
 
 const run = (cmd) => execSync(cmd, { cwd: root, stdio: 'inherit' })
+const capture = (cmd) =>
+  execSync(cmd, { cwd: root, timeout: 20000 }).toString().trim()
 
-// 1. 工作区必须干净
-const status = execSync('git status --porcelain', { cwd: root }).toString().trim()
-if (status) {
+const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+const current = pkg.version
+
+let published = '未发布'
+try {
+  published = capture(`npm view ${pkg.name} version`)
+} catch {
+  // 包还没发布过
+}
+
+const [major, minor, patch] = current.split('.').map(Number)
+const next =
+  bump === 'major'
+    ? `${major + 1}.0.0`
+    : bump === 'minor'
+      ? `${major}.${minor + 1}.0`
+      : `${major}.${minor}.${patch + 1}`
+
+console.log('')
+console.log(`  包名      ${pkg.name}`)
+console.log(`  本地版本  ${current}`)
+console.log(`  npm 版本  ${published}`)
+console.log(`  下一版本  ${next}  (${bump})`)
+console.log('')
+
+if (capture('git status --porcelain')) {
   console.error('工作区有未提交的改动，先提交再发版。')
   process.exit(1)
 }
 
-// 2. 类型检查与构建
+console.log('[1/5] 类型检查')
 run('pnpm typecheck')
+
+console.log('[2/5] 构建')
 run('pnpm build')
 
-// 3. 校验产物
+console.log('[3/5] 校验产物')
 for (const file of ['dist/index.js', 'dist/index.d.ts']) {
   if (!existsSync(join(root, file))) {
     console.error(`缺少产物：${file}`)
@@ -33,11 +60,12 @@ for (const file of ['dist/index.js', 'dist/index.d.ts']) {
   }
 }
 
-// 4. 改版本号并打 tag
+console.log(`[4/5] 改版本号 ${current} → ${next}`)
 run(`npm version ${bump}`)
 
-// 5. 推送，触发 GitHub Actions 发布
+console.log('[5/5] 推送 tag')
 run('git push --follow-tags')
 
-console.log('\n已推送 tag，GitHub Actions 会完成发布。进度：')
+console.log('')
+console.log(`已推送 v${next}，GitHub Actions 正在发布`)
 console.log('https://github.com/sanshi26910/electron-base-kit/actions')
