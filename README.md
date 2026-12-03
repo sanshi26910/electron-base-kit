@@ -1,4 +1,4 @@
-# @thirty/electron-base-kit
+# @thirty-coder/electron-base-kit
 
 Electron 桌面应用的基础能力，业务项目以 npm 依赖引入。
 
@@ -32,7 +32,7 @@ Electron 桌面应用的基础能力，业务项目以 npm 依赖引入。
 业务项目在 `electron/main.ts` 里调用：
 
 ```ts
-import { bootstrap } from '@thirty/electron-base-kit'
+import { bootstrap } from '@thirty-coder/electron-base-kit'
 import config from '../app.config.json'
 
 bootstrap(config)
@@ -68,7 +68,7 @@ bootstrap(config)
 ## 升级
 
 ```bash
-pnpm up @thirty/electron-base-kit
+pnpm up @thirty-coder/electron-base-kit
 pnpm dev
 ```
 

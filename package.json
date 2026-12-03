@@ -1,5 +1,5 @@
 {
-  "name": "@thirty/electron-base-kit",
+  "name": "@thirty-coder/electron-base-kit",
   "version": "0.1.0",
   "description": "Electron 桌面应用基础能力",
   "license": "MIT",

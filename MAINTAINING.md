@@ -30,7 +30,7 @@ electron-base-kit/
 
 第 1 步不能跳。文档写的是契约：对外 API、配置项、平台差异、不做什么。实现中如果偏离文档，回头改文档。
 
-第 3 步很关键：**本包只通过 `index.ts` 对外**。使用者写 `import { tray } from '@thirty/electron-base-kit'`，不要 `import { x } from '@thirty/electron-base-kit/dist/tray'`。这条靠 `exports` 字段和 ESLint 一起卡住。
+第 3 步很关键：**本包只通过 `index.ts` 对外**。使用者写 `import { tray } from '@thirty-coder/electron-base-kit'`，不要 `import { x } from '@thirty-coder/electron-base-kit/dist/tray'`。这条靠 `exports` 字段和 ESLint 一起卡住。
 
 ## 修 bug
 

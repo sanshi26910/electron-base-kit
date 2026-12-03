@@ -7,7 +7,7 @@
     "start": "electron ."
   },
   "dependencies": {
-    "@thirty/electron-base-kit": "file:.."
+    "@thirty-coder/electron-base-kit": "file:.."
   },
   "devDependencies": {
     "electron": "^45.6.0"
