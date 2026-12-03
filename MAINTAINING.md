@@ -12,7 +12,8 @@ electron-base-kit/
 ├─ types.ts                AppConfig、FeatureFlags 等类型
 ├─ docs/                   每个能力的实现文档，先写文档再写代码
 ├─ playground/             最小运行环境，用来验证改动
-├─ scripts/release.mjs     发布脚本，串起 build、版本、publish、推送
+├─ scripts/release.mjs     本地发版脚本，构建、改版本、推 tag
+├─ .github/workflows/      CI，推 tag 后自动发布到 npm
 ├─ tsup.config.ts          构建配置，产出 CJS
 ├─ tsconfig.json
 ├─ README.md
@@ -42,9 +43,28 @@ electron-base-kit/
 pnpm release patch   # 或 minor / major
 ```
 
-脚本依次做六件事：检查工作区干净 → `pnpm build` → 校验 `dist` 产物 → `npm version` → `npm publish --access public` → `git push --follow-tags`。
+脚本做五件事：检查工作区干净 → 类型检查和构建 → 校验 `dist` 产物 → `npm version` → 推送 tag。
 
-`--access public` 只在首次发布需要，scoped 包默认私有。
+**实际发布由 GitHub Actions 完成。** 推 tag 后触发 `.github/workflows/release.yml`，用 OIDC 认证发布，不需要任何 token。
+
+### 首次发布要手动
+
+Trusted Publishing 只能在已存在的包上配置，所以 0.1.0 必须手动发一次：
+
+```bash
+npm publish --access public
+```
+
+发完去 https://www.npmjs.com/package/@thirty-coder/electron-base-kit/access 配 Trusted Publisher：
+
+| 字段 | 值 |
+|---|---|
+| Publisher | GitHub Actions |
+| Organization or user | `sanshi26910` |
+| Repository | `electron-base-kit` |
+| Workflow filename | `release.yml` |
+
+配好之后，本地不再需要 npm token。
 
 版本号怎么定：
 

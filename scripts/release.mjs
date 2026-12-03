@@ -17,11 +17,12 @@ const run = (cmd) => execSync(cmd, { cwd: root, stdio: 'inherit' })
 // 1. 工作区必须干净
 const status = execSync('git status --porcelain', { cwd: root }).toString().trim()
 if (status) {
-  console.error('工作区有未提交的改动，先提交再发布。')
+  console.error('工作区有未提交的改动，先提交再发版。')
   process.exit(1)
 }
 
-// 2. 构建
+// 2. 类型检查与构建
+run('pnpm typecheck')
 run('pnpm build')
 
 // 3. 校验产物
@@ -32,9 +33,11 @@ for (const file of ['dist/index.js', 'dist/index.d.ts']) {
   }
 }
 
-// 4-6. 版本、发布、推送
+// 4. 改版本号并打 tag
 run(`npm version ${bump}`)
-run('npm publish --access public')
+
+// 5. 推送，触发 GitHub Actions 发布
 run('git push --follow-tags')
 
-console.log('发布完成')
+console.log('\n已推送 tag，GitHub Actions 会完成发布。进度：')
+console.log('https://github.com/sanshi26910/electron-base-kit/actions')
