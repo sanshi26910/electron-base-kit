@@ -120,6 +120,23 @@ protocols:
 
 macOS 走 `open-url` 事件，Windows / Linux 走 `argv`，本包内部已经分开处理。
 
+## 安全
+
+`bootstrap` 里自动接管，业务不用调：
+
+- 新窗口一律拒绝，`http` / `https` 转系统浏览器
+- 页面导航只放行应用自身，外部地址转浏览器
+- webview 挂载直接阻止
+- 权限请求默认全拒，白名单在配置里：
+
+```json
+"security": { "permissions": ["media"] }
+```
+
+`media` 是摄像头和麦克风合并的权限名，Electron 里没有单独的 `camera` / `microphone`。
+
+CSP 写在 `renderer/index.html` 的 `meta` 里，不是本包注入的。改之前先看 [docs/security.md](./docs/security.md)。
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：
@@ -140,6 +157,7 @@ macOS 走 `open-url` 事件，Windows / Linux 走 `argv`，本包内部已经分
   },
   "license": { "publicKey": "" },
   "log": { "level": "info", "maxDays": 7, "console": true },
+  "security": { "permissions": [] },
   "window": { "width": 1200, "height": 800, "minWidth": 900, "minHeight": 600, "remember": true, "ensureVisible": true }
 }
 ```

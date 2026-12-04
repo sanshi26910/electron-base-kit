@@ -1,6 +1,7 @@
 import type { AppConfig } from '../types'
 import { initDeepLink } from './deeplink'
 import { initLogger } from './logger'
+import { initSecurity } from './security'
 import { initSettings } from './settings'
 import { acquireSingleInstance } from './single-instance'
 import { setWindowDefaults } from './window'
@@ -39,7 +40,7 @@ export function bootstrap(config: AppConfig): boolean {
   initDeepLink(config.protocol)
 
   // 常开能力，按依赖顺序初始化
-  // 安全基线
+  initSecurity(config.security)
   // IPC 契约
   // 崩溃捕获
 

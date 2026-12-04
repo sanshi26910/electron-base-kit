@@ -4,6 +4,7 @@ export type {
   LicenseConfig,
   LogConfig,
   LogLevel,
+  SecurityConfig,
   UpdateConfig,
   UpdateProvider,
   WindowConfig,

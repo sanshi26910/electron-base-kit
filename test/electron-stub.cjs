@@ -104,6 +104,30 @@ const screen = new EventEmitter()
 screen.getAllDisplays = () => displays
 screen.getPrimaryDisplay = () => displays[0]
 
+const externalCalls = []
+let permissionHandler = null
+let checkHandler = null
+let permissionSetCount = 0
+
+const session = {
+  defaultSession: {
+    setPermissionRequestHandler: (handler) => {
+      permissionHandler = handler
+      permissionSetCount += 1
+    },
+    setPermissionCheckHandler: (handler) => {
+      checkHandler = handler
+    },
+  },
+}
+
+const shell = {
+  openExternal: (url) => {
+    externalCalls.push(url)
+    return Promise.resolve()
+  },
+}
+
 module.exports = {
   app: {
     getPath: () => userData,
@@ -129,6 +153,8 @@ module.exports = {
   },
   BrowserWindow,
   screen,
+  session,
+  shell,
   __userData: userData,
   __instances: instances,
   __handlers: lastHandlers,
@@ -143,6 +169,26 @@ module.exports = {
     },
     reset: () => {
       protocolCalls.length = 0
+    },
+  },
+  __security: {
+    get external() {
+      return externalCalls.slice()
+    },
+    get permissionHandler() {
+      return permissionHandler
+    },
+    get checkHandler() {
+      return checkHandler
+    },
+    get permissionSetCount() {
+      return permissionSetCount
+    },
+    reset: () => {
+      externalCalls.length = 0
+      permissionHandler = null
+      checkHandler = null
+      permissionSetCount = 0
     },
   },
   __lock: {

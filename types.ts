@@ -39,6 +39,16 @@ export interface LogConfig {
   console?: boolean
 }
 
+export interface SecurityConfig {
+  /**
+   * 允许渲染进程申请的权限，不在列表里的全拒。默认空。
+   *
+   * 取值是 Electron 的权限名，常见的有 `media`（摄像头 + 麦克风）、`geolocation`、
+   * `notifications`、`clipboard-read`、`display-capture`、`fullscreen`。
+   */
+  permissions?: string[]
+}
+
 export interface WindowConfig {
   width?: number
   height?: number
@@ -60,5 +70,6 @@ export interface AppConfig {
   update?: UpdateConfig
   license?: LicenseConfig
   log?: LogConfig
+  security?: SecurityConfig
   window?: WindowConfig
 }
