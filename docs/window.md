@@ -122,9 +122,12 @@ const settingsWin = createWindow({
 
 写入时机：
 
+- 窗口显示后先记一次初始位置，业务不拖窗口也能在 `settings.json` 里看到这条记录
 - `move` / `resize` 事件，300ms 防抖
-- 窗口 `close` 时立即写一次
+- 窗口 `close` 时立即写一次，不等防抖
 - `maximize` / `unmaximize` 时写 `maximized`
+
+`before-quit` 和 `will-quit` 各落盘一次。`before-quit` 早于窗口 `close`，只挂它的话，退出时窗口最后写入的位置会丢。
 
 最大化、最小化、全屏状态下**不写 bounds**，否则记住的是那些状态下的尺寸，还原后窗口就变形了。
 

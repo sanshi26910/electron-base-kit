@@ -53,6 +53,19 @@ test('生产环境 loadFile', () => {
   assert.deepEqual(lastWindow().loaded, { type: 'file', value: RENDERER })
 })
 
+test('窗口显示后记一次初始位置', () => {
+  settings.remove('window.main.bounds')
+  const win = createWindow({ preload: PRELOAD, renderer: RENDERER })
+  assert.equal(settings.has('window.main.bounds'), false)
+  win.emit('ready-to-show')
+  assert.deepEqual(settings.get('window.main.bounds', null), {
+    x: 0,
+    y: 0,
+    width: 1200,
+    height: 800,
+  })
+})
+
 test('开发环境 loadURL', () => {
   process.env.ELECTRON_RENDERER_URL = 'http://localhost:5173'
   const win = createWindow({ preload: PRELOAD, renderer: RENDERER })
@@ -156,23 +169,54 @@ test('移动停止 300ms 后写盘', async () => {
   })
 })
 
+test('关闭窗口时立即写盘，不等防抖', () => {
+  settings.remove('window.fifth.bounds')
+  const win = createWindow({ id: 'fifth', preload: PRELOAD, renderer: RENDERER })
+  win.bounds = { x: 1, y: 2, width: 800, height: 600 }
+  win.emit('move')
+  win.emit('close')
+
+  const disk = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'))
+  assert.deepEqual(disk['window.fifth.bounds'], { x: 1, y: 2, width: 800, height: 600 })
+})
+
+test('多窗口各自写入自己的键', () => {
+  settings.remove('window.main.bounds')
+  settings.remove('window.second.bounds')
+
+  const main = createWindow({ preload: PRELOAD, renderer: RENDERER })
+  const second = createWindow({ id: 'second', preload: PRELOAD, renderer: RENDERER })
+
+  main.bounds = { x: 10, y: 10, width: 900, height: 700 }
+  second.bounds = { x: 500, y: 400, width: 600, height: 400 }
+  main.emit('close')
+  second.emit('close')
+
+  const disk = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'))
+  assert.deepEqual(disk['window.main.bounds'], { x: 10, y: 10, width: 900, height: 700 })
+  assert.deepEqual(disk['window.second.bounds'], { x: 500, y: 400, width: 600, height: 400 })
+})
+
+let maxWin
+
 test('最大化写标记', () => {
-  const win = lastWindow()
-  win.maximize()
+  settings.set('window.main.bounds', { x: 10, y: 20, width: 1000, height: 700 })
+  settings.set('window.main.maximized', false)
+  maxWin = createWindow({ preload: PRELOAD, renderer: RENDERER })
+  maxWin.maximize()
   assert.equal(settings.get('window.main.maximized', false), true)
 })
 
 test('最大化期间不覆盖 bounds', async () => {
   const before = settings.get('window.main.bounds', null)
-  const win = lastWindow()
-  win.bounds = { x: 0, y: 0, width: 1440, height: 900 }
-  win.emit('resize')
+  maxWin.bounds = { x: 0, y: 0, width: 1440, height: 900 }
+  maxWin.emit('resize')
   await sleep(450)
   assert.deepEqual(settings.get('window.main.bounds', null), before)
 })
 
 test('还原写标记', () => {
-  lastWindow().unmaximize()
+  maxWin.unmaximize()
   assert.equal(settings.get('window.main.maximized', true), false)
 })
 

@@ -111,6 +111,14 @@ test('before-quit 同步落盘', () => {
   assert.equal(JSON.parse(fs.readFileSync(FILE, 'utf8')).e, 'quit')
 })
 
+test('will-quit 同步落盘', () => {
+  kit.settings.set('f', 'will-quit')
+  const handler = stub.__handlers['will-quit']
+  assert.ok(handler, '没有注册 will-quit')
+  handler()
+  assert.equal(JSON.parse(fs.readFileSync(FILE, 'utf8')).f, 'will-quit')
+})
+
 test('文件损坏时改名留档并按空对象启动', async () => {
   await kit.settings.flush()
   fs.writeFileSync(FILE, '{ 这不是 json')

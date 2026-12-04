@@ -160,6 +160,8 @@ function attachPersistence(win: BrowserWindow, key: string): void {
       timer = null
     }
     save()
+    // 窗口关闭后进程可能马上退出，这里直接落盘，不等 100ms 防抖
+    void settings.flush()
   })
 }
 
@@ -242,7 +244,14 @@ export function createWindow(options: CreateWindowOptions): BrowserWindow {
 
   if (maximized) win.maximize()
 
-  win.once('ready-to-show', () => win.show())
+  win.once('ready-to-show', () => {
+    win.show()
+
+    // 先记一次初始位置，业务不拖窗口也能在 settings 里看到这条记录
+    if (!remember) return
+    if (win.isMaximized() || win.isMinimized() || win.isFullScreen()) return
+    settings.set(`${key}.bounds`, win.getBounds())
+  })
 
   if (process.env.ELECTRON_RENDERER_URL) {
     win.loadURL(process.env.ELECTRON_RENDERER_URL)

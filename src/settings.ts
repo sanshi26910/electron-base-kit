@@ -96,13 +96,17 @@ export function initSettings(): void {
   mkdirSync(dirname(filePath), { recursive: true })
   store = load()
 
-  app.on('before-quit', () => {
+  const flushNow = (): void => {
     if (timer) {
       clearTimeout(timer)
       timer = null
     }
     writeNow()
-  })
+  }
+
+  // before-quit 早于窗口 close，will-quit 晚于 close，两个都挂上才不会漏最后一次写入
+  app.on('before-quit', flushNow)
+  app.on('will-quit', flushNow)
 }
 
 export interface SettingsApi {
