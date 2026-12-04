@@ -163,24 +163,37 @@ function attachPersistence(win: BrowserWindow, key: string): void {
   })
 }
 
-function attachDisplayGuard(win: BrowserWindow): void {
-  const handle = (): void => {
-    if (win.isDestroyed()) return
-    if (win.isMaximized() || win.isMinimized() || win.isFullScreen()) return
+/** 受显示器变化保护的窗口，全局只注册一次 screen 监听 */
+const guarded = new Set<BrowserWindow>()
+let screenHooked = false
+
+function guardAll(): void {
+  for (const win of guarded) {
+    if (win.isDestroyed()) {
+      guarded.delete(win)
+      continue
+    }
+    if (win.isMaximized() || win.isMinimized() || win.isFullScreen()) continue
 
     const current = win.getBounds()
     const area = bestWorkArea(current)
-    if (intersectArea(current, area) / (current.width * current.height) >= VISIBLE_RATIO) return
+    if (intersectArea(current, area) / (current.width * current.height) >= VISIBLE_RATIO) continue
 
     win.setBounds(centerOnPrimary(current))
   }
+}
 
-  screen.on('display-removed', handle)
-  screen.on('display-metrics-changed', handle)
+function attachDisplayGuard(win: BrowserWindow): void {
+  guarded.add(win)
+
+  if (!screenHooked) {
+    screenHooked = true
+    screen.on('display-removed', guardAll)
+    screen.on('display-metrics-changed', guardAll)
+  }
 
   win.once('closed', () => {
-    screen.removeListener('display-removed', handle)
-    screen.removeListener('display-metrics-changed', handle)
+    guarded.delete(win)
   })
 }
 
@@ -204,6 +217,11 @@ export function createWindow(options: CreateWindowOptions): BrowserWindow {
   const key = `window.${id}`
   const saved = remember ? settings.get<unknown>(`${key}.bounds`, undefined) : undefined
   const maximized = remember ? settings.get<boolean>(`${key}.maximized`, false) : false
+
+  if (!remember) {
+    settings.remove(`${key}.bounds`)
+    settings.remove(`${key}.maximized`)
+  }
 
   const { bounds, center } = resolveBounds(isBounds(saved) ? saved : undefined, size, ensureVisible)
 

@@ -128,6 +128,8 @@ const settingsWin = createWindow({
 
 最大化、最小化、全屏状态下**不写 bounds**，否则记住的是那些状态下的尺寸，还原后窗口就变形了。
 
+`remember: false` 时不读也不写，并在创建窗口时清掉该 `id` 已有的记忆数据，避免关掉开关后旧位置还留着。
+
 ## 不做什么
 
 - 不做窗口清单管理。本包不记录开了几个窗口，也不负责在退出时逐个关闭，业务自己持有引用
@@ -212,7 +214,7 @@ rm -f ~/Library/Application\ Support/electron-demo/settings.json
 `app.config.json` 里 `window.remember` 改成 `false`，重启两次。
 
 - 两次都是 1200x800 居中
-- `settings.json` 里没有 `window.main.bounds`
+- `settings.json` 里没有 `window.main.bounds` 和 `window.main.maximized`，启动时被清掉了
 
 ### 10. 多窗口
 
