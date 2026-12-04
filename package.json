@@ -22,6 +22,7 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
+    "test": "tsup && node --test test/*.test.cjs",
     "typecheck": "tsc --noEmit",
     "release": "node scripts/release.mjs"
   },

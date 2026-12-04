@@ -112,10 +112,11 @@ export function bootstrap(config: AppConfig): void {
 
 ## 验收
 
-在 `playground/` 里：
+1~4 条由 `pnpm test` 覆盖（`test/settings.test.cjs`）：默认值、落盘、防抖、损坏留档、拒绝不可序列化的值。
 
-1. 启动后 `settings.get('a', 1)` 返回 `1`
-2. `settings.set('a', 2)` 后 200ms 内 `settings.json` 出现 `"a": 2`
-3. 关闭应用再启动，`settings.get('a', 1)` 返回 `2`
-4. 手动把 `settings.json` 写成非法 JSON，重启后不崩，`settings.bad.json` 存在，`settings.get('a', 1)` 返回 `1`
-5. `settings.set('b', () => {})` 抛 `TypeError`
+剩下这条要在真实项目里人工确认，因为只有真重启才能验证：
+
+1. 脚手架生成项目，`pnpm dev` 启动，关闭
+2. 再启动，`<userData>/settings.json` 里的值还在，应用没崩
+
+`.demo` 里跑就行，不用另建项目。

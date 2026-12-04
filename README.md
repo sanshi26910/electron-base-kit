@@ -122,7 +122,7 @@ pnpm dev
 ```bash
 pnpm build        # 产出 dist
 pnpm typecheck    # 只做类型检查
-cd playground && pnpm start   # 在最小环境里验证
+pnpm test         # 构建并跑测试
 ```
 
 本包怎么改见 [MAINTAINING.md](./MAINTAINING.md)。

@@ -68,13 +68,16 @@ if (capture('git status --porcelain')) {
   process.exit(1)
 }
 
-console.log('[1/5] 类型检查')
+console.log('[1/6] 类型检查')
 run('pnpm typecheck')
 
-console.log('[2/5] 构建')
+console.log('[2/6] 构建')
 run('pnpm build')
 
-console.log('[3/5] 校验产物')
+console.log('[3/6] 测试')
+run('node --test test/*.test.cjs')
+
+console.log('[4/6] 校验产物')
 for (const file of ['dist/index.js', 'dist/index.d.ts']) {
   if (!existsSync(join(root, file))) {
     console.error(`缺少产物：${file}`)
@@ -82,10 +85,10 @@ for (const file of ['dist/index.js', 'dist/index.d.ts']) {
   }
 }
 
-console.log(`[4/5] 改版本号 ${current} → ${next}`)
+console.log(`[5/6] 改版本号 ${current} → ${next}`)
 run(`npm version ${bump}`)
 
-console.log('[5/5] 推送 tag')
+console.log('[6/6] 推送 tag')
 run('git push --follow-tags')
 
 console.log('')

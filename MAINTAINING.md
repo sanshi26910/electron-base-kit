@@ -11,8 +11,8 @@ electron-base-kit/
 ├─ index.ts                唯一对外出口
 ├─ types.ts                AppConfig、FeatureFlags 等类型
 ├─ docs/                   每个能力的实现文档，先写文档再写代码
-├─ playground/             最小运行环境，用来验证改动
-├─ scripts/release.mjs     本地发版脚本，构建、改版本、推 tag
+├─ test/                   自动化测试，node --test，用 electron 桩
+├─ scripts/release.mjs     本地发版脚本，构建、测试、改版本、推 tag
 ├─ .github/workflows/      CI，推 tag 后自动发布到 npm
 ├─ tsup.config.ts          构建配置，产出 CJS
 ├─ tsconfig.json
@@ -20,13 +20,25 @@ electron-base-kit/
 └─ MAINTAINING.md
 ```
 
+## 验证
+
+```bash
+pnpm test        # 构建 + 跑 test/ 下的用例
+```
+
+测试用 `test/electron-stub.cjs` 替换真实的 electron 模块，`test/helpers.cjs` 里的 `Module._load` 钩子负责这件事。所以不需要真的启动 Electron，也不需要装显示器。
+
+新增能力时往 `test/` 里加用例。测的是逻辑：边界计算、防抖时序、状态隔离。真实的窗口行为、多屏、白屏在 `.demo` 里人工看，不在测试覆盖范围内。
+
+`pnpm release` 会自动跑测试，跑不过不发版。
+
 ## 加一个能力
 
 1. 在 `docs/` 写实现文档，本人核对通过后才进入下一步
 2. 在 `src/` 实现
 3. 在 `index.ts` 导出
 4. 在 `types.ts` 的 `FeatureFlags` 里加开关（常开的能力不用加）
-5. 在 `playground/` 跑通
+5. 在 `test/` 加用例，`pnpm test` 跑通
 6. 同步脚手架模板：`electron-base` 仓库的 `templates/app/` 给默认用法，`generate.mjs` 补配置字段
 7. 发版
 
@@ -97,7 +109,7 @@ npm publish --access public
 }
 ```
 
-`files` 只写 `dist`，源码、docs、playground 都不会被发出去。`exports` 只暴露根入口，使用者没法深层导入内部模块。
+`files` 只写 `dist`，源码、docs、test 都不会被发出去。`exports` 只暴露根入口，使用者没法深层导入内部模块。
 
 发布前检查三件事：
 

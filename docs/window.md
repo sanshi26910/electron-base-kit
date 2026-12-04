@@ -140,10 +140,18 @@ const settingsWin = createWindow({
 
 ## 验收
 
-以下在 `electron-demo` 里做，先把 `electron/main.ts` 的 `createWindow` 换成包里的 `createWindow`。清空数据用：
+窗口行为要真跑起来才看得见，这部分不进自动化测试。在 `electron-base` 仓库的 `.demo` 里做：
 
 ```bash
-rm -f ~/Library/Application\ Support/electron-demo/settings.json
+cd ~/Documents/ai-workspace/electron-base
+pnpm demo
+cd .demo && pnpm i && pnpm dev
+```
+
+清空数据用：
+
+```bash
+rm -f ~/Library/Application\ Support/demo/settings.json
 ```
 
 ### 1. 首次启动
