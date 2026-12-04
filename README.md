@@ -32,13 +32,38 @@ Electron 桌面应用的基础能力，业务项目以 npm 依赖引入。
 业务项目在 `electron/main.ts` 里调用：
 
 ```ts
-import { bootstrap } from '@thirty-coder/electron-base-kit'
+import { bootstrap, createWindow } from '@thirty-coder/electron-base-kit'
+import { join } from 'node:path'
 import config from '../app.config.json'
 
-bootstrap(config)
+app.whenReady().then(() => {
+  bootstrap(config)
+
+  createWindow({
+    preload: join(__dirname, '../preload/preload.js'),
+    renderer: join(__dirname, '../renderer/index.html'),
+  })
+})
 ```
 
-框架不读配置文件，config 由项目传入。
+框架不读配置文件，config 由项目传入。`preload`、`renderer` 必须是业务传的绝对路径，因为本包装在 `node_modules` 里拿不到业务的目录结构。
+
+## 窗口
+
+`createWindow` 接管了这些事：
+
+- 记忆位置和尺寸，下次启动回到原处
+- 窗口跑到屏幕外（拔掉副屏、改分辨率）时拉回可见区域
+- `show: false` + `ready-to-show`，启动不白屏
+- `contextIsolation`、`sandbox`、`nodeIntegration: false` 默认按安全基线配好
+
+多窗口每个传一个 `id`，记忆数据按 `id` 分开存：
+
+```ts
+createWindow({ id: 'settings', preload, renderer, width: 640, height: 480, remember: false })
+```
+
+不传 `id` 就是 `main`。窗口尺寸和开关默认读 `app.config.json` 的 `window`，只有需要和主窗口不同的窗口才在参数里覆盖。
 
 ## 配置
 
@@ -59,7 +84,7 @@ bootstrap(config)
     "url": "https://dl.example.com/myapp"
   },
   "license": { "publicKey": "" },
-  "window": { "width": 1200, "height": 800, "minWidth": 900, "minHeight": 600 }
+  "window": { "width": 1200, "height": 800, "minWidth": 900, "minHeight": 600, "remember": true, "ensureVisible": true }
 }
 ```
 

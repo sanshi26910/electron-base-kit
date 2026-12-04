@@ -33,6 +33,10 @@ export interface WindowConfig {
   height?: number
   minWidth?: number
   minHeight?: number
+  /** 记忆位置和尺寸，默认 true */
+  remember?: boolean
+  /** 窗口跑到屏幕外时拉回来，默认 true */
+  ensureVisible?: boolean
 }
 
 /** 由业务项目传入，框架不读文件。 */

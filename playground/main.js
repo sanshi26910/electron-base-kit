@@ -1,11 +1,13 @@
 const { readFileSync } = require('node:fs')
-const { app, BrowserWindow } = require('electron')
-const { bootstrap, settings } = require('@thirty-coder/electron-base-kit')
+const { join } = require('node:path')
+const { app } = require('electron')
+const { bootstrap, createWindow, settings } = require('@thirty-coder/electron-base-kit')
 
 const config = {
   appId: 'com.example.playground',
   productName: 'Playground',
   features: {},
+  window: { width: 900, height: 600, minWidth: 600, minHeight: 400 },
 }
 
 const check = (name, ok, detail = '') => {
@@ -45,8 +47,11 @@ app.whenReady().then(async () => {
   settings.set('runCount', count)
   console.log(`本次是第 ${count} 次启动（大于 1 说明跨启动持久化生效）`)
 
-  const win = new BrowserWindow({ width: 900, height: 600, show: !process.env.PLAYGROUND_CHECK })
-  win.loadFile('index.html')
+  const win = createWindow({
+    preload: join(__dirname, 'preload.js'),
+    renderer: join(__dirname, 'index.html'),
+  })
+  console.log(`窗口尺寸 ${JSON.stringify(win.getBounds())}`)
 
   if (process.env.PLAYGROUND_CHECK) {
     await settings.flush()

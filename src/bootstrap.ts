@@ -1,5 +1,6 @@
 import type { AppConfig } from '../types'
 import { initSettings } from './settings'
+import { setWindowDefaults } from './window'
 
 function assertConfig(config: AppConfig): void {
   if (!config || typeof config !== 'object') {
@@ -22,10 +23,10 @@ export function bootstrap(config: AppConfig): void {
   assertConfig(config)
 
   initSettings()
+  setWindowDefaults(config.window)
 
   // 常开能力，按依赖顺序初始化
   // 日志
-  // 窗口管理
   // 单实例锁
   // 安全基线
   // IPC 契约
