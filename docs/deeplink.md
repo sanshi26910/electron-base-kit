@@ -107,13 +107,38 @@ Windows / Linux 不需要这段，运行时注册就够了。
 
 `init` 的时机是重点，先确认模板里的调用位置在 `app.whenReady()` 之前。
 
-### 1. 打包后冷启动
+下面用 `myapp` 当协议名，换成你 `app.config.json` 里 `protocol` 的实际值。脚手架按项目名生成，`my-app-1` 对应 `myapp1`，不是 `myapp`。
+
+### 0. 协议有没有注册
+
+Windows 上协议关联只可能来自两处：安装程序写注册表，或者应用运行时调 `setAsDefaultProtocolClient`。所以下面这些情况都会导致「没有应用可以打开」：
+
+- 直接跑 `release` 目录里的 exe，从来没启动过 → 运行时注册没发生
+- 没走 NSIS 安装包，只是解压运行 → 安装时注册没发生
+- 用管理员权限启动过 → 注册写进了管理员的 `HKCU`，普通账户读不到
+
+先查注册表：
+
+```cmd
+reg query HKCU\Software\Classes\myapp\shell\open\command
+```
+
+有输出说明注册了，看它指向哪个 exe。报「系统找不到指定的注册表项」就是没注册。
+
+macOS 上没有这个命令，协议靠 `Info.plist`，只能打包后测：
 
 ```bash
-# 先完全退出应用
-open -a /Applications/demo.app "demo://order/123"      # macOS
-start demo://order/123                                  # Windows
-xdg-open "demo://order/123"                             # Linux
+plutil -p /Applications/demo.app/Contents/Info.plist | grep -A 3 CFBundleURLSchemes
+```
+
+### 1. 打包后冷启动
+
+先确认第 0 步注册成功，再完全退出应用：
+
+```bash
+open -a /Applications/demo.app "myapp://order/123"      # macOS
+start myapp://order/123                                 # Windows
+xdg-open "myapp://order/123"                            # Linux
 ```
 
 - 应用启动
@@ -162,7 +187,7 @@ off()
 
 ```bash
 pnpm dev
-open "demo://order/123"
+open "myapp://order/123"
 ```
 
 - 开发模式下也能唤起（`process.defaultApp` 分支生效）
