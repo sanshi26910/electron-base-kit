@@ -1,6 +1,7 @@
 import type { AppConfig } from '../types'
 import { initLogger } from './logger'
 import { initSettings } from './settings'
+import { acquireSingleInstance } from './single-instance'
 import { setWindowDefaults } from './window'
 
 function assertConfig(config: AppConfig): void {
@@ -18,18 +19,22 @@ function assertConfig(config: AppConfig): void {
 /**
  * 初始化框架。
  *
+ * 返回 false 表示已有实例持锁，本进程正在退出，业务不要再建窗口。
  * 常开能力初始化失败直接抛；可选能力失败只记错误，继续启动。
  */
-export function bootstrap(config: AppConfig): void {
+export function bootstrap(config: AppConfig): boolean {
   assertConfig(config)
 
-  // 日志先起，settings 读写失败才有地方落
+  // 日志先起，后面任何失败都有地方落
   initLogger(config.log)
+
+  // 拿不到锁就直接退出，不初始化其余能力
+  if (!acquireSingleInstance()) return false
+
   initSettings()
   setWindowDefaults(config.window)
 
   // 常开能力，按依赖顺序初始化
-  // 单实例锁
   // 安全基线
   // IPC 契约
   // 崩溃捕获
@@ -62,4 +67,6 @@ export function bootstrap(config: AppConfig): void {
   if (config.features?.deeplink) {
     // deep link
   }
+
+  return true
 }

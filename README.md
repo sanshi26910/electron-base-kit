@@ -37,7 +37,7 @@ import { join } from 'node:path'
 import config from '../app.config.json'
 
 app.whenReady().then(() => {
-  bootstrap(config)
+  if (!bootstrap(config)) return
 
   createWindow({
     preload: join(__dirname, '../preload/preload.js'),
@@ -47,6 +47,8 @@ app.whenReady().then(() => {
 ```
 
 框架不读配置文件，config 由项目传入。`preload`、`renderer` 必须是业务传的绝对路径，因为本包装在 `node_modules` 里拿不到业务的目录结构。
+
+`bootstrap` 返回 `false` 表示已有实例在跑，本进程正在退出，直接 `return` 别建窗口。
 
 ## 窗口
 
@@ -64,6 +66,29 @@ createWindow({ id: 'settings', preload, renderer, width: 640, height: 480, remem
 ```
 
 不传 `id` 就是 `main`。窗口尺寸和开关默认读 `app.config.json` 的 `window`，只有需要和主窗口不同的窗口才在参数里覆盖。
+
+## 单实例
+
+`bootstrap` 内部拿锁。二次启动时新进程直接退出，主进程收到 `second-instance` 后唤起 `main` 窗口：最小化就还原、隐藏就显示、然后聚焦。
+
+窗口引用和唤起：
+
+```ts
+import { getWindow, focusWindow } from '@thirty-coder/electron-base-kit'
+
+getWindow('main')     // BrowserWindow | undefined
+focusWindow('main')   // 还原 + 显示 + 聚焦，返回是否找到
+```
+
+托盘、自动更新这些能力用 `getWindow` 拿主窗口。窗口已经关掉时返回 `undefined`，要重建就自己监听：
+
+```ts
+app.on('second-instance', () => {
+  if (!getWindow('main')) createWindow({ preload, renderer })
+})
+```
+
+锁以 `userData` 为界，改 `userData` 就能跑多个独立实例。macOS 上双击图标是系统保证单实例，验证本能力要用 `open -n`。
 
 ## 配置
 

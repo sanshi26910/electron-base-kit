@@ -11,9 +11,11 @@ export type {
 
 export type { LoggerApi } from './src/logger'
 export type { SettingsApi } from './src/settings'
+export type { SingleInstanceOptions } from './src/single-instance'
 export type { CreateWindowOptions } from './src/window'
 
 export { bootstrap } from './src/bootstrap'
 export { logger } from './src/logger'
 export { settings } from './src/settings'
-export { createWindow } from './src/window'
+export { acquireSingleInstance } from './src/single-instance'
+export { createWindow, focusWindow, getWindow } from './src/window'

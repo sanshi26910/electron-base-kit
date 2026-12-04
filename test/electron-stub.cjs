@@ -10,6 +10,9 @@ const instances = []
 const appHandlers = {}
 let displays = [{ workArea: { x: 0, y: 0, width: 1440, height: 900 } }]
 let packaged = false
+let lockCalls = 0
+let lockFails = false
+let quitCount = 0
 
 class BrowserWindow extends EventEmitter {
   constructor(options) {
@@ -25,6 +28,7 @@ class BrowserWindow extends EventEmitter {
     this.minimized = false
     this.fullScreen = false
     this.shown = false
+    this.focused = false
     this.loaded = null
     instances.push(this)
   }
@@ -50,6 +54,10 @@ class BrowserWindow extends EventEmitter {
     return this.fullScreen
   }
 
+  isVisible() {
+    return this.shown
+  }
+
   isDestroyed() {
     return false
   }
@@ -66,6 +74,19 @@ class BrowserWindow extends EventEmitter {
 
   show() {
     this.shown = true
+  }
+
+  hide() {
+    this.shown = false
+  }
+
+  focus() {
+    this.focused = true
+  }
+
+  restore() {
+    this.minimized = false
+    this.emit('restore')
   }
 
   loadURL(url) {
@@ -90,12 +111,41 @@ module.exports = {
     get isPackaged() {
       return packaged
     },
+    requestSingleInstanceLock: () => {
+      lockCalls += 1
+      return !lockFails
+    },
+    quit: () => {
+      quitCount += 1
+    },
   },
   BrowserWindow,
   screen,
   __userData: userData,
   __instances: instances,
   __handlers: appHandlers,
+  __emit: (event, ...args) => {
+    const handler = appHandlers[event]
+    if (!handler) return false
+    handler(...args)
+    return true
+  },
+  __lock: {
+    reset: () => {
+      lockCalls = 0
+      lockFails = false
+      quitCount = 0
+    },
+    fail: () => {
+      lockFails = true
+    },
+    get calls() {
+      return lockCalls
+    },
+    get quits() {
+      return quitCount
+    },
+  },
   __setPackaged: (next) => {
     packaged = next
   },

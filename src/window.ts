@@ -26,8 +26,35 @@ const SAVE_DELAY = 300
 
 let defaults: WindowConfig = {}
 
+/** 按 id 记住创建过的窗口，供单实例锁、托盘、自动更新取用 */
+const registry = new Map<string, BrowserWindow>()
+
 export function setWindowDefaults(config?: WindowConfig): void {
   defaults = config ?? {}
+}
+
+/** 取窗口引用。已销毁的当作不存在。 */
+export function getWindow(id = 'main'): BrowserWindow | undefined {
+  const win = registry.get(id)
+  if (!win) return undefined
+
+  if (win.isDestroyed()) {
+    registry.delete(id)
+    return undefined
+  }
+
+  return win
+}
+
+/** 还原、显示、聚焦。窗口不存在时返回 false，不抛错。 */
+export function focusWindow(id = 'main'): boolean {
+  const win = getWindow(id)
+  if (!win) return false
+
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  return true
 }
 
 export interface CreateWindowOptions {
@@ -261,6 +288,12 @@ export function createWindow(options: CreateWindowOptions): BrowserWindow {
 
   if (remember) attachPersistence(win, key)
   if (ensureVisible) attachDisplayGuard(win)
+
+  // 同一个 id 再创建会覆盖前一个引用，记忆数据也随之共用
+  registry.set(id, win)
+  win.once('closed', () => {
+    if (registry.get(id) === win) registry.delete(id)
+  })
 
   return win
 }

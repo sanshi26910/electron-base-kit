@@ -15,7 +15,7 @@ import { bootstrap, createWindow } from '@thirty-coder/electron-base-kit'
 import { join } from 'node:path'
 
 app.whenReady().then(() => {
-  bootstrap(config)
+  if (!bootstrap(config)) return
 
   const win = createWindow({
     preload: join(__dirname, '../preload/preload.js'),
@@ -259,4 +259,4 @@ pnpm build:mac
 
 ## 后续
 
-窗口引用由业务持有。托盘、菜单、IPC 注册用这些引用。等做到托盘能力时，`bootstrap` 可能需要拿到主窗口，届时再定怎么传。
+窗口引用由本包统一登记，用 `getWindow(id)` 取，托盘、单实例锁、自动更新都走它。`focusWindow(id)` 负责还原、显示、聚焦。
