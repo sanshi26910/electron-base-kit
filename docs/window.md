@@ -227,6 +227,8 @@ rm -f ~/Library/Application\ Support/demo/settings.json
 - 两次都是 1200x800 居中
 - `settings.json` 里没有 `window.main.bounds` 和 `window.main.maximized`，启动时被清掉了
 
+**测完改回 `true`**，否则后面几条都看不到记忆数据。
+
 ### 10. 多窗口
 
 在 `main.ts` 里再开一个：
