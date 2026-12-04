@@ -27,9 +27,12 @@ electron-base-kit/
 3. 在 `index.ts` 导出
 4. 在 `types.ts` 的 `FeatureFlags` 里加开关（常开的能力不用加）
 5. 在 `playground/` 跑通
-6. 发版
+6. 同步脚手架模板：`electron-base` 仓库的 `templates/app/` 给默认用法，`generate.mjs` 补配置字段
+7. 发版
 
 第 1 步不能跳。文档写的是契约：对外 API、配置项、平台差异、不做什么。实现中如果偏离文档，回头改文档。
+
+第 6 步不能省。脚手架生成的空项目必须开箱就有这项能力，业务只改值不写接入代码。同步完才发脚手架版本，且本包先发。
 
 第 3 步很关键：**本包只通过 `index.ts` 对外**。使用者写 `import { tray } from '@thirty-coder/electron-base-kit'`，不要 `import { x } from '@thirty-coder/electron-base-kit/dist/tray'`。这条靠 `exports` 字段和 ESLint 一起卡住。
 
