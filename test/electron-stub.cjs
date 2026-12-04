@@ -9,6 +9,7 @@ const userData =
 const instances = []
 const appHandlers = {}
 let displays = [{ workArea: { x: 0, y: 0, width: 1440, height: 900 } }]
+let packaged = false
 
 class BrowserWindow extends EventEmitter {
   constructor(options) {
@@ -86,12 +87,18 @@ module.exports = {
     on: (event, handler) => {
       appHandlers[event] = handler
     },
+    get isPackaged() {
+      return packaged
+    },
   },
   BrowserWindow,
   screen,
   __userData: userData,
   __instances: instances,
   __handlers: appHandlers,
+  __setPackaged: (next) => {
+    packaged = next
+  },
   __setDisplays: (next) => {
     displays = next
   },

@@ -1,11 +1,15 @@
 import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { logger } from './logger'
 
 type Dict = Record<string, unknown>
 type Listener = (value: unknown) => void
 
 const WRITE_DELAY = 100
+
+/** logger 在 settings 之后初始化，这里的错误在启动早期会带 not initialized 前缀 */
+const log = logger.child('settings')
 
 let store: Dict | null = null
 let filePath = ''
@@ -28,7 +32,7 @@ function load(): Dict {
   try {
     raw = readFileSync(filePath, 'utf8')
   } catch (err) {
-    console.error('[electron-base-kit] 读取 settings 失败：', err)
+    log.error('读取 settings 失败', err)
     return {}
   }
 
@@ -39,11 +43,11 @@ function load(): Dict {
     }
     return parsed as Dict
   } catch (err) {
-    console.error('[electron-base-kit] settings 内容无效，已改名留档：', err)
+    log.error('settings 内容无效，已改名留档', err)
     try {
       renameSync(filePath, join(dirname(filePath), 'settings.bad.json'))
     } catch (renameErr) {
-      console.error('[electron-base-kit] 留档失败：', renameErr)
+      log.error('留档失败', renameErr)
     }
     return {}
   }
@@ -59,7 +63,7 @@ function writeNow(): void {
     dirty = false
   } catch (err) {
     // 保留 dirty，下次 flush 重试
-    console.error('[electron-base-kit] 写入 settings 失败：', err)
+    log.error('写入 settings 失败', err)
   }
 }
 
@@ -83,7 +87,7 @@ function emit(key: string, value: unknown): void {
     try {
       fn(value)
     } catch (err) {
-      console.error(`[electron-base-kit] settings.onChange(${key}) 回调抛错：`, err)
+      log.error(`onChange(${key}) 回调抛错`, err)
     }
   }
 }

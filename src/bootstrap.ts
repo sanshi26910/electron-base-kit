@@ -1,4 +1,5 @@
 import type { AppConfig } from '../types'
+import { initLogger } from './logger'
 import { initSettings } from './settings'
 import { setWindowDefaults } from './window'
 
@@ -22,11 +23,12 @@ function assertConfig(config: AppConfig): void {
 export function bootstrap(config: AppConfig): void {
   assertConfig(config)
 
+  // 日志先起，settings 读写失败才有地方落
+  initLogger(config.log)
   initSettings()
   setWindowDefaults(config.window)
 
   // 常开能力，按依赖顺序初始化
-  // 日志
   // 单实例锁
   // 安全基线
   // IPC 契约

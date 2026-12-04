@@ -28,6 +28,17 @@ export interface LicenseConfig {
   publicKey: string
 }
 
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
+
+export interface LogConfig {
+  /** 默认打包后 info，开发时 debug */
+  level?: LogLevel
+  /** 保留天数，启动时删掉更早的。默认 7 */
+  maxDays?: number
+  /** 是否同时打到终端。默认开发时 true，打包后 false */
+  console?: boolean
+}
+
 export interface WindowConfig {
   width?: number
   height?: number
@@ -48,5 +59,6 @@ export interface AppConfig {
   features?: FeatureFlags
   update?: UpdateConfig
   license?: LicenseConfig
+  log?: LogConfig
   window?: WindowConfig
 }

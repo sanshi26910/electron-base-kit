@@ -84,6 +84,7 @@ createWindow({ id: 'settings', preload, renderer, width: 640, height: 480, remem
     "url": "https://dl.example.com/myapp"
   },
   "license": { "publicKey": "" },
+  "log": { "level": "info", "maxDays": 7, "console": true },
   "window": { "width": 1200, "height": 800, "minWidth": 900, "minHeight": 600, "remember": true, "ensureVisible": true }
 }
 ```
@@ -109,6 +110,35 @@ settings.filePath
 键是点分字符串，平铺存在 `<userData>/settings.json`。读走内存，写防抖 100ms，退出前同步落盘。文件损坏会改名成 `settings.bad.json` 留档，按空数据启动。
 
 `bootstrap` 之后才能用，提前访问会抛错。
+
+## 日志
+
+```ts
+import { logger } from '@thirty-coder/electron-base-kit'
+
+logger.info('窗口已创建', { id: 'main' })
+logger.warn('配置项缺失，使用默认值')
+logger.error('写盘失败', err)
+
+const log = logger.child('window')
+log.debug('bounds 已保存', bounds)
+
+logger.dir                              // <userData>/logs
+logger.file                             // 当天文件绝对路径
+await logger.exportTo('/tmp/logs.txt')  // 所有日志拼成一个文件
+```
+
+写 `<userData>/logs/2026-12-04.log`，一行一条：
+
+```
+2026-12-04 11:57:10.123 INFO  [window] 窗口已创建 {"id":"main"}
+2026-12-04 11:57:11.045 ERROR [settings] 写入失败 Error: EACCES: permission denied
+    at writeNow (...)
+```
+
+同步追加，崩溃前最后几条一定在文件里。按天换文件，启动时删掉超过 `maxDays` 天的。`Error` 会展开成 `name: message` 加堆栈，循环引用、BigInt 之类序列化失败降级成 `String`，不抛错。
+
+`level` 默认打包后 `info`、开发时 `debug`；`console` 默认打包后关、开发时开。`warn` / `error` 无论配置都打终端。
 
 ## 升级
 
