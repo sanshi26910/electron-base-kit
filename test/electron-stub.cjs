@@ -8,11 +8,13 @@ const userData =
 
 const instances = []
 const appHandlers = {}
+const lastHandlers = {}
 let displays = [{ workArea: { x: 0, y: 0, width: 1440, height: 900 } }]
 let packaged = false
 let lockCalls = 0
 let lockFails = false
 let quitCount = 0
+const protocolCalls = []
 
 class BrowserWindow extends EventEmitter {
   constructor(options) {
@@ -106,10 +108,16 @@ module.exports = {
   app: {
     getPath: () => userData,
     on: (event, handler) => {
-      appHandlers[event] = handler
+      if (!appHandlers[event]) appHandlers[event] = []
+      appHandlers[event].push(handler)
+      lastHandlers[event] = handler
     },
     get isPackaged() {
       return packaged
+    },
+    setAsDefaultProtocolClient: (scheme, execPath, args) => {
+      protocolCalls.push({ scheme, execPath, args })
+      return true
     },
     requestSingleInstanceLock: () => {
       lockCalls += 1
@@ -123,12 +131,19 @@ module.exports = {
   screen,
   __userData: userData,
   __instances: instances,
-  __handlers: appHandlers,
+  __handlers: lastHandlers,
   __emit: (event, ...args) => {
-    const handler = appHandlers[event]
-    if (!handler) return false
-    handler(...args)
-    return true
+    const list = appHandlers[event] ?? []
+    for (const handler of list) handler(...args)
+    return list.length > 0
+  },
+  __protocol: {
+    get calls() {
+      return protocolCalls.slice()
+    },
+    reset: () => {
+      protocolCalls.length = 0
+    },
   },
   __lock: {
     reset: () => {

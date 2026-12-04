@@ -1,4 +1,5 @@
 import type { AppConfig } from '../types'
+import { initDeepLink } from './deeplink'
 import { initLogger } from './logger'
 import { initSettings } from './settings'
 import { acquireSingleInstance } from './single-instance'
@@ -34,6 +35,9 @@ export function bootstrap(config: AppConfig): boolean {
   initSettings()
   setWindowDefaults(config.window)
 
+  // 兜底。业务应该更早在 whenReady 之前调，否则 macOS 冷启动的 URL 会丢
+  initDeepLink(config.protocol)
+
   // 常开能力，按依赖顺序初始化
   // 安全基线
   // IPC 契约
@@ -63,9 +67,6 @@ export function bootstrap(config: AppConfig): boolean {
   }
   if (config.features?.autolaunch) {
     // 开机自启
-  }
-  if (config.features?.deeplink) {
-    // deep link
   }
 
   return true

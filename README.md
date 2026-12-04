@@ -90,6 +90,36 @@ app.on('second-instance', () => {
 
 锁以 `userData` 为界，改 `userData` 就能跑多个独立实例。macOS 上双击图标是系统保证单实例，验证本能力要用 `open -n`。
 
+## deep link
+
+```ts
+import { deepLink } from '@thirty-coder/electron-base-kit'
+
+// 必须在 app.whenReady() 之前，macOS 冷启动的 open-url 早于 ready
+deepLink.init(config.protocol)
+
+app.whenReady().then(() => {
+  if (!bootstrap(config)) return
+
+  deepLink.onUrl((url) => {
+    // url 是原始字符串，解析交给业务
+  })
+})
+```
+
+`init` 注册协议、绑定 `open-url` 和 `second-instance`。`onUrl` 注册时会把 `init` 之后缓存的 URL 补发一遍，冷启动那次不会丢。
+
+协议名从 `app.config.json` 的 `protocol` 读，为空就不启用。打包时 `electron-builder.yml` 必须有 `protocols` 段，否则 macOS 不认：
+
+```yaml
+protocols:
+  - name: My App
+    schemes:
+      - myapp
+```
+
+macOS 走 `open-url` 事件，Windows / Linux 走 `argv`，本包内部已经分开处理。
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：
