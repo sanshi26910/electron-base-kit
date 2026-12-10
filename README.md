@@ -137,6 +137,28 @@ macOS 走 `open-url` 事件，Windows / Linux 走 `argv`，本包内部已经分
 
 CSP 写在 `renderer/index.html` 的 `meta` 里，不是本包注入的。改之前先看 [docs/security.md](./docs/security.md)。
 
+## 崩溃捕获
+
+`bootstrap` 里自动接管，不订阅也有日志：
+
+```ts
+import { crash } from '@thirty-coder/electron-base-kit'
+
+crash.onCrash((report) => {
+  // 弹窗、上报、重载页面，业务自己决定
+})
+```
+
+抓五类：主进程未捕获异常、未处理的 Promise 拒绝、渲染进程消失、子进程消失、preload 报错。前四类写进日志（`[crash]` 标签），子进程崩溃只记 warn 不回调。
+
+主进程未捕获异常后默认 `app.exit(1)`——状态不可信，继续跑可能写坏数据。开发模式不退出。改这个行为：
+
+```json
+"crash": { "exitOnUncaught": false }
+```
+
+细节和验收见 [docs/crash.md](./docs/crash.md)。
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：
@@ -158,6 +180,7 @@ CSP 写在 `renderer/index.html` 的 `meta` 里，不是本包注入的。改之
   "license": { "publicKey": "" },
   "log": { "level": "info", "maxDays": 7, "console": true },
   "security": { "permissions": [] },
+  "crash": { "exitOnUncaught": true },
   "window": { "width": 1200, "height": 800, "minWidth": 900, "minHeight": 600, "remember": true, "ensureVisible": true }
 }
 ```

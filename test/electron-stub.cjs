@@ -14,6 +14,7 @@ let packaged = false
 let lockCalls = 0
 let lockFails = false
 let quitCount = 0
+const exitCodes = []
 const protocolCalls = []
 
 class BrowserWindow extends EventEmitter {
@@ -150,6 +151,9 @@ module.exports = {
     quit: () => {
       quitCount += 1
     },
+    exit: (code) => {
+      exitCodes.push(code)
+    },
   },
   BrowserWindow,
   screen,
@@ -209,6 +213,16 @@ module.exports = {
   },
   __setPackaged: (next) => {
     packaged = next
+  },
+  __crash: {
+    get exitCodes() {
+      return exitCodes.slice()
+    },
+    reset: () => {
+      exitCodes.length = 0
+      for (const key of Object.keys(appHandlers)) delete appHandlers[key]
+      for (const key of Object.keys(lastHandlers)) delete lastHandlers[key]
+    },
   },
   __setDisplays: (next) => {
     displays = next

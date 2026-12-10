@@ -1,4 +1,5 @@
 import type { AppConfig } from '../types'
+import { initCrash } from './crash'
 import { initDeepLink } from './deeplink'
 import { initLogger } from './logger'
 import { initSecurity } from './security'
@@ -42,7 +43,7 @@ export function bootstrap(config: AppConfig): boolean {
   // 常开能力，按依赖顺序初始化
   initSecurity(config.security)
   // IPC 契约
-  // 崩溃捕获
+  initCrash(config.crash)
 
   // 可选能力，由 app.config.json 的 features 控制
   if (config.features?.updater) {

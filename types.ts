@@ -49,6 +49,15 @@ export interface SecurityConfig {
   permissions?: string[]
 }
 
+export interface CrashConfig {
+  /**
+   * 主进程未捕获异常后是否 `app.exit(1)`。默认打包后 true，开发时 false。
+   *
+   * 关掉的话异常只记日志，进程继续跑——适合后台任务崩了不想闪退的产品。
+   */
+  exitOnUncaught?: boolean
+}
+
 export interface WindowConfig {
   width?: number
   height?: number
@@ -71,5 +80,6 @@ export interface AppConfig {
   license?: LicenseConfig
   log?: LogConfig
   security?: SecurityConfig
+  crash?: CrashConfig
   window?: WindowConfig
 }
