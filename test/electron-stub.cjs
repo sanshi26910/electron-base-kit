@@ -33,6 +33,12 @@ class BrowserWindow extends EventEmitter {
     this.shown = false
     this.focused = false
     this.loaded = null
+    this.webContents = {
+      sent: [],
+      send: (channel, payload) => {
+        this.webContents.sent.push({ channel, payload })
+      },
+    }
     instances.push(this)
   }
 
@@ -129,6 +135,21 @@ const shell = {
   },
 }
 
+/** 记录注册的 invoke handler，测试里直接调 */
+const ipcHandlers = new Map()
+
+const ipcMain = {
+  handle: (channel, listener) => {
+    if (ipcHandlers.has(channel)) {
+      throw new Error(`Attempted to register a second handler for '${channel}'`)
+    }
+    ipcHandlers.set(channel, listener)
+  },
+  removeHandler: (channel) => {
+    ipcHandlers.delete(channel)
+  },
+}
+
 module.exports = {
   app: {
     getPath: () => userData,
@@ -159,6 +180,7 @@ module.exports = {
   screen,
   session,
   shell,
+  ipcMain,
   __userData: userData,
   __instances: instances,
   __handlers: lastHandlers,
@@ -226,5 +248,18 @@ module.exports = {
   },
   __setDisplays: (next) => {
     displays = next
+  },
+  __ipc: {
+    get channels() {
+      return [...ipcHandlers.keys()]
+    },
+    invoke: (channel, payload) => {
+      const handler = ipcHandlers.get(channel)
+      if (!handler) throw new Error(`没有注册的通道：${channel}`)
+      return handler({ sender: null }, payload)
+    },
+    reset: () => {
+      ipcHandlers.clear()
+    },
   },
 }

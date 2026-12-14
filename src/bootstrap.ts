@@ -42,7 +42,7 @@ export function bootstrap(config: AppConfig): boolean {
 
   // 常开能力，按依赖顺序初始化
   initSecurity(config.security)
-  // IPC 契约
+  // IPC 契约不需要初始化，ipc.handle 随时可调
   initCrash(config.crash)
 
   // 可选能力，由 app.config.json 的 features 控制

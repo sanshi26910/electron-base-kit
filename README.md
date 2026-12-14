@@ -159,6 +159,26 @@ crash.onCrash((report) => {
 
 细节和验收见 [docs/crash.md](./docs/crash.md)。
 
+## IPC 契约
+
+主进程侧注册，`bootstrap` 之后调：
+
+```ts
+import { ipc } from '@thirty-coder/electron-base-kit'
+import { CH } from '../shared/ipc'
+
+ipc.handle(CH.appVersion, () => app.getVersion())
+
+// 向窗口推送，窗口不存在时返回 false
+ipc.send('navigate', { path: '/order/123' })
+```
+
+handler 的返回值会被包成 `{ ok, data, error }`，抛错时堆栈留在日志里、不传给渲染进程。通道名必须是 `域:动作`，不合规或重复注册在启动时直接抛错。
+
+preload 必须一个通道一个方法，**不要暴露通用的 `invoke(channel, payload)`**——那等于把主进程全部通道交给任何 XSS。解信封的代码在模板的 `preload.ts` 里，通道名和类型放 `shared/ipc.ts`。
+
+细节和验收见 [docs/ipc.md](./docs/ipc.md)。
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：
