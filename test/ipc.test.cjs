@@ -143,13 +143,52 @@ test('失败记 error，带堆栈', async () => {
   assert.match(content, /\n {4}at /)
 })
 
-test('日志里不出现 payload', async () => {
+test('成功日志带上 payload', async () => {
   const kit = startKit()
-  kit.ipc.handle('auth:login', () => 'ok')
+  kit.ipc.handle('order:list', (payload) => [{ id: 1 }])
 
-  await stub.__ipc.invoke('auth:login', { token: 'secret-token-value' })
+  await stub.__ipc.invoke('order:list', { page: 2, size: 20 })
 
-  assert.ok(!readToday().includes('secret-token-value'))
+  assert.match(readToday(), /DEBUG +\[ipc\] order:list \d+ms \{"page":2,"size":20\}/)
+})
+
+test('失败日志带上 payload 和堆栈', async () => {
+  const kit = startKit()
+  kit.ipc.handle('order:detail', () => {
+    throw new Error('订单不存在')
+  })
+
+  await stub.__ipc.invoke('order:detail', { id: 'A123' })
+
+  const content = readToday()
+  assert.match(content, /ERROR \[ipc\] order:detail 失败 \d+ms \{"id":"A123"\} Error: 订单不存在/)
+  assert.match(content, /\n {4}at /)
+})
+
+test('无参数通道的日志不带 undefined', async () => {
+  const kit = startKit()
+  kit.ipc.handle('app:version', () => '1.2.3')
+
+  await stub.__ipc.invoke('app:version')
+
+  const line = readToday()
+    .split('\n')
+    .find((l) => l.includes('app:version'))
+  assert.ok(line, '日志里应该有 app:version')
+  assert.ok(!line.includes('undefined'), `日志不该出现 undefined：${line}`)
+})
+
+test('payload 不可序列化时日志照写，不影响返回', async () => {
+  const kit = startKit()
+  const loop = { name: 'x' }
+  loop.self = loop
+
+  kit.ipc.handle('order:loop', () => 'ok')
+
+  const result = await stub.__ipc.invoke('order:loop', loop)
+
+  assert.equal(result.ok, true)
+  assert.ok(readToday().includes('order:loop'))
 })
 
 test('推送写到窗口的 webContents', () => {

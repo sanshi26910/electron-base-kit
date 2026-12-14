@@ -74,7 +74,7 @@ export interface IpcResult<T> {
 }
 ```
 
-handler 抛错时，本包记一条 error 日志（含通道名、耗时、完整堆栈），返回 `{ ok: false, error: { message, code } }`。
+handler 抛错时，本包记一条 error 日志（含通道名、耗时、参数、完整堆栈），返回 `{ ok: false, error: { message, code } }`。
 
 **不把堆栈传给渲染进程。** 堆栈里有绝对路径和内部结构，渲染进程不需要，日志里有就够了。
 
@@ -94,18 +94,21 @@ throw err
 
 ## 日志
 
-成功记 debug，失败记 error：
+成功记 debug，失败记 error，都带参数：
 
 ```
-2026-12-14 10:30:01.123 DEBUG [ipc] order:list 3ms
-2026-12-14 10:30:02.456 ERROR [ipc] order:detail 失败 12ms
-    订单不存在
+2026-12-14 10:30:01.123 DEBUG [ipc] order:list 3ms {"page":1,"size":20}
+2026-12-14 10:30:02.456 ERROR [ipc] order:detail 失败 12ms {"id":"A123"} Error: 订单不存在
     at queryOrder (/app/out/main/main.js:88:11)
 ```
 
 耗时是排查「IPC 慢」的唯一线索，尤其是 handler 里有同步 IO 的时候。开发模式默认 debug 级别，这些都能看到；打包后默认 info，只留失败记录。
 
-**不记 payload。** 通道参数里可能有 token、密码、用户隐私，日志文件是明文的、还要给用户导出发给客服。要排查具体参数，在 handler 里自己 `logger.debug`，只打需要的字段。
+**参数完整落盘，不截断。** 没有参数的失败日志定位不到是哪个调用，等于白记。
+
+参数由 `logger` 序列化：Error 展开成 `name: message` 加堆栈，其余 `JSON.stringify`，遇到循环引用或 BigInt 降级成 `String()`——记日志本身不会抛错。
+
+所以别在参数里传大块内容（文件内容、base64），一条日志几 MB 会把文件撑爆。也不要把 token、密码放进参数，日志是明文且会通过 `exportTo` 导出发给客服。参数应该是「可记录」的东西。
 
 ## 主进程推送
 
@@ -174,14 +177,25 @@ export interface IpcMap {
 handler 里 `throw new Error('订单不存在')`。
 
 - 渲染进程的 Promise 被 reject，`message` 是 `订单不存在`
-- 日志有 `ERROR [ipc] order:detail 失败`
+- 日志有 `ERROR [ipc] order:detail 失败 12ms {"id":"A123"} Error: 订单不存在`，带完整堆栈
 - 渲染进程拿不到堆栈
 
-### 3. 日志不含参数
+### 3. 日志带参数
 
-调一个带敏感字段的通道，比如 `{ token: 'abc' }`。
+调一个带参数的通道，比如 `{ page: 1, size: 20 }`。
 
-- 日志里只有通道名和耗时，没有 `abc`
+- 日志里有完整参数：`DEBUG [ipc] order:list 3ms {"page":1,"size":20}`
+
+再传一个循环引用或 BigInt，确认日志照写不误：
+
+```ts
+const loop = { name: 'x' } as Record<string, unknown>
+loop.self = loop
+ipc.handle('order:test', () => loop)
+```
+
+- 日志里出现 `[object Object]` 之类的降级文本，**不抛错**
+- 通道照常返回结果
 
 ### 4. 通道名不合规
 

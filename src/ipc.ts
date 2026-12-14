@@ -57,14 +57,16 @@ export const ipc: IpcApi = {
 
     ipcMain.handle(channel, async (event, payload: Req) => {
       const start = Date.now()
+      // 无参数通道不要传 undefined，否则日志末尾多一个 "undefined"
+      const extra = payload === undefined ? [] : [payload]
 
       try {
         const data = await handler(payload, event)
-        log.debug(`${channel} ${Date.now() - start}ms`)
+        log.debug(`${channel} ${Date.now() - start}ms`, ...extra)
         return { ok: true, data } as IpcResult<Res>
       } catch (err) {
-        // 不记 payload，里面可能有 token、密码
-        log.error(`${channel} 失败 ${Date.now() - start}ms`, err)
+        // payload 一起记：没有参数的失败日志定位不到具体是哪个调用
+        log.error(`${channel} 失败 ${Date.now() - start}ms`, ...extra, err)
         return { ok: false, error: describe(err) } as IpcResult<Res>
       }
     })
