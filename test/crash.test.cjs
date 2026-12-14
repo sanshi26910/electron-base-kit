@@ -87,6 +87,55 @@ test('未处理的 Promise 拒绝：记日志，不退出', () => {
   assert.match(readToday(), /未处理的 Promise 拒绝 Error: nope/)
 })
 
+test('打包后启动期未处理拒绝：直接退出', () => {
+  stub.__setPackaged(true)
+  startKit()
+  stub.__setPackaged(false)
+
+  process.emit('unhandledRejection', new Error('startup boom'), Promise.resolve())
+
+  assert.deepEqual(stub.__crash.exitCodes, [1])
+})
+
+test('窗口建出来之后的未处理拒绝：不退出', () => {
+  stub.__setPackaged(true)
+  startKit()
+  stub.__setPackaged(false)
+
+  stub.__emit('browser-window-created', null, {})
+
+  process.emit('unhandledRejection', new Error('runtime boom'), Promise.resolve())
+
+  assert.deepEqual(stub.__crash.exitCodes, [])
+})
+
+test('配置关掉退出时，启动期拒绝也不退', () => {
+  stub.__setPackaged(true)
+  startKit({ ...CONFIG, crash: { exitOnUncaught: false } })
+  stub.__setPackaged(false)
+
+  process.emit('unhandledRejection', new Error('stay alive'), Promise.resolve())
+
+  assert.deepEqual(stub.__crash.exitCodes, [])
+})
+
+test('async 回调抛错不触发第二次处理', () => {
+  stub.__setPackaged(true)
+  const kit = startKit()
+  stub.__setPackaged(false)
+
+  let calls = 0
+  kit.crash.onCrash(async () => {
+    calls += 1
+    throw new Error('async listener boom')
+  })
+
+  process.emit('unhandledRejection', new Error('first'), Promise.resolve())
+
+  assert.equal(calls, 1)
+  assert.deepEqual(stub.__crash.exitCodes, [1])
+})
+
 test('渲染进程崩溃：回调收到来源、原因、地址', () => {
   const kit = startKit()
   const reports = []

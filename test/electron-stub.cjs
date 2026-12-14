@@ -158,6 +158,15 @@ module.exports = {
       appHandlers[event].push(handler)
       lastHandlers[event] = handler
     },
+    once: (event, handler) => {
+      const wrapped = (...args) => {
+        appHandlers[event] = (appHandlers[event] ?? []).filter((item) => item !== wrapped)
+        handler(...args)
+      }
+      if (!appHandlers[event]) appHandlers[event] = []
+      appHandlers[event].push(wrapped)
+      lastHandlers[event] = wrapped
+    },
     get isPackaged() {
       return packaged
     },

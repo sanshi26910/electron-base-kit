@@ -203,8 +203,10 @@ ipc.handle('order:test', () => loop)
 ipc.handle('orderList', () => 1)
 ```
 
-- 启动时抛错，提示格式要求
-- 应用起不来，问题立刻暴露，而不是等调用时才发现
+- 启动时抛错：`ipc: 通道名不合规 "orderList"，应为 域:动作，例如 order:list`
+- 窗口不会出现。打包后进程直接退出（退出码 1）；开发模式不退出，终端有 ERROR 红字
+
+放在 `openMainWindow()` 之前才符合上面的表现。放在之后的话窗口已经出来了，算运行期，进程不退。
 
 ### 5. 重复注册
 
@@ -213,7 +215,8 @@ ipc.handle('app:version', () => '1')
 ipc.handle('app:version', () => '2')
 ```
 
-- 第二次抛错，提示已注册
+- 第二次抛错：`ipc: 通道 "app:version" 已注册，同一个通道只能有一个 handler`
+- 退出行为同第 4 条
 
 ### 6. 推送
 

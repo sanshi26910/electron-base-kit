@@ -62,7 +62,7 @@ export interface CrashReport {
 
 ## 三个决定
 
-### 一、`uncaughtException` 之后退出，`unhandledRejection` 不退出
+### 一、`uncaughtException` 之后退出，`unhandledRejection` 只在启动期退出
 
 未捕获异常发生后，主进程的栈和状态已经不可信，继续跑可能写坏数据。所以记录完就 `app.exit(1)`。
 
@@ -70,7 +70,9 @@ export interface CrashReport {
 
 开发模式不退出——改代码时崩一次就丢窗口、DevTools 也没了，没法调试。日志照样写。
 
-`unhandledRejection` 一律不退出。Promise 忘了 catch 大多不致命，退出了反而让业务没法跑。
+`unhandledRejection` 分两段。**运行期**一律不退出——Promise 忘了 catch 大多不致命，退出了反而让业务没法跑。**启动期**（第一个窗口建出来之前）按 `exitOnUncaught` 处理，打包后直接 `app.exit(1)`：这时候应用根本没装配完，窗口不会出现，留一个没有界面的进程没有任何意义，用户看到的是「双击没反应」。
+
+「启动完成」以 `browser-window-created` 为界，不需要业务手动标记。
 
 ### 二、子进程崩溃不触发 `onCrash`
 
@@ -150,12 +152,19 @@ setTimeout(() => {
 
 ### 2. 未处理的 Promise 拒绝
 
+窗口出来之后，在 DevTools 或主进程里制造：
+
 ```ts
 Promise.reject(new Error('test rejection'))
 ```
 
 - 日志里有 `ERROR [crash] 未处理的 Promise 拒绝`
 - 应用继续运行
+
+再试启动期：把 `Promise.reject(...)` 放在 `bootstrap` 之后、`createWindow` 之前。
+
+- 打包后：进程退出，退出码 `1`，日志有记录
+- 开发模式：不退出（`exitOnUncaught` 默认 `app.isPackaged`），终端有红字
 
 ### 3. 渲染进程崩溃
 

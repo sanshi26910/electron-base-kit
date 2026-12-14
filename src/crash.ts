@@ -29,12 +29,18 @@ let initialized = false
 /** 正在处理崩溃。回调里抛错会再次进入同一个处理函数，靠它挡住 */
 let handling = false
 let exitOnUncaught = true
+/** 第一个窗口建出来就算启动完成。之前的失败说明应用没装配完 */
+let startupDone = false
 
 function notify(report: CrashReport): void {
   for (const listener of listeners) {
     // 回调抛错不能往外冒，否则会再触发一次 uncaughtException
     try {
-      listener(report)
+      const result = listener(report) as unknown
+      // async 回调抛错变成 rejected promise，不接住会再触发 unhandledRejection
+      if (result && typeof (result as Promise<unknown>).catch === 'function') {
+        ;(result as Promise<unknown>).catch((err) => log.error('onCrash 回调抛错', err))
+      }
     } catch (err) {
       log.error('onCrash 回调抛错', err)
     }
@@ -76,11 +82,28 @@ export function initCrash(config?: CrashConfig): void {
     if (exitOnUncaught) app.exit(1)
   })
 
-  // 未处理的 rejection 大多不致命，只记不退出
+  // 未处理的 rejection 大多不致命，只记不退出。
+  // 但启动期例外：应用还没装配完，窗口都不会出现，留一个僵尸进程没有意义
   process.on('unhandledRejection', (reason) => {
-    const error = reason instanceof Error ? reason : undefined
-    log.error('未处理的 Promise 拒绝', reason)
-    notify({ source: 'unhandledRejection', reason: 'unhandledRejection', error, at: Date.now() })
+    if (handling) {
+      if (!startupDone && exitOnUncaught) app.exit(1)
+      return
+    }
+
+    handling = true
+    try {
+      const error = reason instanceof Error ? reason : undefined
+      log.error('未处理的 Promise 拒绝', reason)
+      notify({ source: 'unhandledRejection', reason: 'unhandledRejection', error, at: Date.now() })
+    } finally {
+      handling = false
+    }
+
+    if (!startupDone && exitOnUncaught) app.exit(1)
+  })
+
+  app.once('browser-window-created', () => {
+    startupDone = true
   })
 
   app.on('render-process-gone', (_event, contents, details) => {
