@@ -3,6 +3,7 @@ import { initCrash } from './crash'
 import { initDeepLink } from './deeplink'
 import { initLicense } from './license'
 import { initLogger } from './logger'
+import { initNotify } from './notify'
 import { initSecurity } from './security'
 import { initSettings } from './settings'
 import { acquireSingleInstance } from './single-instance'
@@ -59,7 +60,7 @@ export function bootstrap(config: AppConfig): boolean {
     initTray()
   }
   if (config.features?.notify) {
-    // 系统通知
+    initNotify(config.appId)
   }
   if (config.features?.shortcut) {
     // 全局快捷键

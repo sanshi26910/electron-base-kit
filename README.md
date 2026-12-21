@@ -237,6 +237,25 @@ tray.destroy()
 
 图标读不到时记 error 返回 `false`，不抛错。菜单项的 `click` 抛错会被接住。细节见 [docs/tray.md](./docs/tray.md)。
 
+## 系统通知
+
+`features.notify` 打开后，主进程发通知、收回调：
+
+```ts
+import { notify } from '@thirty-coder/electron-base-kit'
+
+notify.show({ id: 'order-123', title: '新订单', body: '订单 A123 已付款' })
+
+notify.onClick(({ id }) => {
+  focusWindow('main')
+})
+```
+
+- 标题为空、平台不支持、底层抛错都返回 `false` 并记日志
+- 通知实例由本包保留到点击或关闭，不会因为 GC 丢点击事件
+- Windows 上 `bootstrap` 自动设 `AppUserModelId`，否则打包后通知不显示
+- 细节见 [docs/notify.md](./docs/notify.md)
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：
