@@ -30,8 +30,10 @@ export interface UpdateConfig {
 }
 
 export interface LicenseConfig {
-  /** 验签公钥，签发私钥不在此处 */
+  /** 验签公钥（Ed25519，base64 SPKI DER 或 PEM），签发私钥不在此处 */
   publicKey: string
+  /** 填了的话授权码的 product 必须一致，不填不校验 */
+  product?: string
 }
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error'

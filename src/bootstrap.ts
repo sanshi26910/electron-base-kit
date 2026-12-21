@@ -1,6 +1,7 @@
 import type { AppConfig } from '../types'
 import { initCrash } from './crash'
 import { initDeepLink } from './deeplink'
+import { initLicense } from './license'
 import { initLogger } from './logger'
 import { initSecurity } from './security'
 import { initSettings } from './settings'
@@ -51,7 +52,7 @@ export function bootstrap(config: AppConfig): boolean {
     initUpdater(config.update)
   }
   if (config.features?.license) {
-    // 授权校验
+    initLicense(config.license)
   }
   if (config.features?.tray) {
     // 系统托盘

@@ -199,6 +199,29 @@ updater.install()       // 已下载后立即重启安装（Windows）
 - macOS 和 Linux 非 AppImage 不自动安装，状态是 `manual-download`，带下载页地址
 - 打包配置要有 `publish` 段才会生成 `latest.yml`，产物传到 R2；细节和验收见 [docs/updater.md](./docs/updater.md)
 
+## 授权校验
+
+`features.license` 打开并填好 `license.publicKey` 后生效。Ed25519 离线验签，可绑定机器：
+
+```ts
+import { license } from '@thirty-coder/electron-base-kit'
+
+license.status      // { valid: true, license } 或 { valid: false, reason }
+license.machineId   // 本机机器码，用户购买时发给你
+
+try {
+  license.activate(token)   // 失败抛错，err.code 是 LICENSE_EXPIRED 之类
+} catch (err) {
+  console.log((err as Error).message)
+}
+
+license.clear()
+```
+
+- 授权码格式 `base64url(载荷 JSON).base64url(Ed25519 签名)`，公钥支持 base64 SPKI DER 或 PEM
+- 签发脚本独立于本包，私钥不进仓库；格式和参考脚本见 [docs/license.md](./docs/license.md)
+- 授权无效时应用照常启动，拦不拦由业务定
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：
