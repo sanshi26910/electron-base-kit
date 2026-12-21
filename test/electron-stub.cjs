@@ -1,5 +1,6 @@
 // 测试用的 electron 桩。通过 Module._load 钩子替换真实的 electron 模块。
 const { EventEmitter } = require('node:events')
+const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
@@ -57,6 +58,11 @@ class BrowserWindow extends EventEmitter {
 
   isMinimized() {
     return this.minimized
+  }
+
+  minimize() {
+    this.minimized = true
+    this.emit('minimize')
   }
 
   isFullScreen() {
@@ -150,6 +156,171 @@ const ipcMain = {
   },
 }
 
+/* ---------- 托盘 ---------- */
+
+const trays = []
+const menuBuilds = []
+const dockBadges = []
+
+class Tray extends EventEmitter {
+  constructor(image) {
+    super()
+    this.image = image
+    this.tooltip = ''
+    this.title = ''
+    this.contextMenu = null
+    this.destroyed = false
+    trays.push(this)
+  }
+
+  setToolTip(text) {
+    this.tooltip = text
+  }
+
+  setContextMenu(menu) {
+    this.contextMenu = menu
+  }
+
+  setTitle(title) {
+    this.title = title
+  }
+
+  destroy() {
+    this.destroyed = true
+  }
+
+  isDestroyed() {
+    return this.destroyed
+  }
+}
+
+const Menu = {
+  buildFromTemplate: (template) => {
+    const menu = { template }
+    menuBuilds.push(menu)
+    return menu
+  },
+}
+
+const nativeImage = {
+  createFromPath: (file) => {
+    const exists = typeof file === 'string' && file !== '' && fs.existsSync(file)
+    return {
+      path: file,
+      isEmpty: () => !exists,
+      toDataURL: () => (exists ? 'data:image/png;base64,STUB' : ''),
+    }
+  },
+  createFromDataURL: (url) => ({
+    dataUrl: url,
+    isEmpty: () => !url,
+    toDataURL: () => url,
+  }),
+  createEmpty: () => ({
+    isEmpty: () => true,
+    toDataURL: () => '',
+  }),
+}
+
+/* ---------- 通知 ---------- */
+
+const notifications = []
+let notificationSupported = true
+
+class Notification extends EventEmitter {
+  constructor(options) {
+    super()
+    this.options = options
+    this.shown = false
+    this.closed = false
+    notifications.push(this)
+  }
+
+  static isSupported() {
+    return notificationSupported
+  }
+
+  show() {
+    this.shown = true
+    this.emit('show')
+  }
+
+  close() {
+    this.closed = true
+    this.emit('close')
+  }
+}
+
+/* ---------- 全局快捷键 ---------- */
+
+const shortcutHandlers = new Map()
+const shortcutTaken = new Set()
+let shortcutUnregisterAllCalls = 0
+
+const globalShortcut = {
+  register: (accelerator, callback) => {
+    if (shortcutTaken.has(accelerator)) return false
+    if (shortcutHandlers.has(accelerator)) return false
+    shortcutHandlers.set(accelerator, callback)
+    return true
+  },
+  unregister: (accelerator) => {
+    shortcutHandlers.delete(accelerator)
+  },
+  isRegistered: (accelerator) => shortcutHandlers.has(accelerator),
+  unregisterAll: () => {
+    shortcutHandlers.clear()
+    shortcutUnregisterAllCalls += 1
+  },
+}
+
+/* ---------- 对话框 ---------- */
+
+const dialogCalls = []
+let dialogOpenResult = { canceled: true, filePaths: [] }
+let dialogSaveResult = { canceled: true, filePath: undefined }
+
+const dialog = {
+  showOpenDialog: (...args) => {
+    dialogCalls.push({ kind: 'open', args })
+    return Promise.resolve(dialogOpenResult)
+  },
+  showSaveDialog: (...args) => {
+    dialogCalls.push({ kind: 'save', args })
+    return Promise.resolve(dialogSaveResult)
+  },
+}
+
+/* ---------- 剪贴板 ---------- */
+
+const clip = { text: '', image: null, cleared: 0 }
+
+const clipboard = {
+  writeText: (text) => {
+    clip.text = text
+  },
+  readText: () => clip.text,
+  writeImage: (image) => {
+    clip.image = image
+  },
+  readImage: () =>
+    clip.image ?? {
+      isEmpty: () => true,
+      toDataURL: () => '',
+    },
+  clear: () => {
+    clip.text = ''
+    clip.image = null
+    clip.cleared += 1
+  },
+}
+
+/* ---------- 登录项 ---------- */
+
+let loginItemSettings = { openAtLogin: false }
+const loginCalls = []
+let appUserModelId = null
+
 module.exports = {
   app: {
     getPath: () => userData,
@@ -184,8 +355,32 @@ module.exports = {
     exit: (code) => {
       exitCodes.push(code)
     },
+    getName: () => 'TestApp',
+    getVersion: () => '0.1.0',
+    getAppPath: () => '/app',
+    isReady: () => true,
+    dock: {
+      setBadge: (text) => {
+        dockBadges.push(text)
+      },
+    },
+    setAppUserModelId: (id) => {
+      appUserModelId = id
+    },
+    setLoginItemSettings: (settings) => {
+      loginCalls.push(settings)
+      loginItemSettings = { ...loginItemSettings, ...settings }
+    },
+    getLoginItemSettings: () => ({ ...loginItemSettings }),
   },
   BrowserWindow,
+  Tray,
+  Menu,
+  nativeImage,
+  Notification,
+  globalShortcut,
+  dialog,
+  clipboard,
   screen,
   session,
   shell,
@@ -271,4 +466,98 @@ module.exports = {
       ipcHandlers.clear()
     },
   },
+  __tray: {
+    get instances() {
+      return trays.slice()
+    },
+    get menus() {
+      return menuBuilds.slice()
+    },
+    get dockBadges() {
+      return dockBadges.slice()
+    },
+    reset: () => {
+      trays.length = 0
+      menuBuilds.length = 0
+      dockBadges.length = 0
+    },
+  },
+  __notify: {
+    get instances() {
+      return notifications.slice()
+    },
+    setSupported: (value) => {
+      notificationSupported = value
+    },
+    reset: () => {
+      notifications.length = 0
+      notificationSupported = true
+    },
+  },
+  __shortcut: {
+    take: (accelerator) => shortcutTaken.add(accelerator),
+    release: (accelerator) => shortcutTaken.delete(accelerator),
+    trigger: (accelerator) => {
+      const handler = shortcutHandlers.get(accelerator)
+      if (!handler) throw new Error(`没有注册的快捷键：${accelerator}`)
+      handler()
+    },
+    get registered() {
+      return [...shortcutHandlers.keys()]
+    },
+    get unregisterAllCalls() {
+      return shortcutUnregisterAllCalls
+    },
+    reset: () => {
+      shortcutHandlers.clear()
+      shortcutTaken.clear()
+      shortcutUnregisterAllCalls = 0
+    },
+  },
+  __dialog: {
+    get calls() {
+      return dialogCalls.slice()
+    },
+    setOpenResult: (result) => {
+      dialogOpenResult = result
+    },
+    setSaveResult: (result) => {
+      dialogSaveResult = result
+    },
+    reset: () => {
+      dialogCalls.length = 0
+      dialogOpenResult = { canceled: true, filePaths: [] }
+      dialogSaveResult = { canceled: true, filePath: undefined }
+    },
+  },
+  __clipboard: {
+    get text() {
+      return clip.text
+    },
+    get image() {
+      return clip.image
+    },
+    get cleared() {
+      return clip.cleared
+    },
+    reset: () => {
+      clip.text = ''
+      clip.image = null
+      clip.cleared = 0
+    },
+  },
+  __login: {
+    get calls() {
+      return loginCalls.slice()
+    },
+    get settings() {
+      return { ...loginItemSettings }
+    },
+    reset: () => {
+      loginCalls.length = 0
+      loginItemSettings = { openAtLogin: false }
+      appUserModelId = null
+    },
+  },
+  __getAppUserModelId: () => appUserModelId,
 }

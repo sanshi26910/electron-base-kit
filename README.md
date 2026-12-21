@@ -222,6 +222,21 @@ license.clear()
 - 签发脚本独立于本包，私钥不进仓库；格式和参考脚本见 [docs/license.md](./docs/license.md)
 - 授权无效时应用照常启动，拦不拦由业务定
 
+## 系统托盘
+
+`features.tray` 打开后，业务传图标路径创建：
+
+```ts
+import { tray } from '@thirty-coder/electron-base-kit'
+
+tray.create({ icon: join(__dirname, '../../resources/tray.png') })  // 默认菜单：显示主窗口 / 退出，左键唤起主窗口
+tray.setMenu([{ label: '设置', click: openSettings }, { type: 'separator' }, { label: '退出', click: () => app.quit() }])
+tray.setBadge(3)   // macOS 写 Dock 角标，Windows / Linux 拼进悬停提示
+tray.destroy()
+```
+
+图标读不到时记 error 返回 `false`，不抛错。菜单项的 `click` 抛错会被接住。细节见 [docs/tray.md](./docs/tray.md)。
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：

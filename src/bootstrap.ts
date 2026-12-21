@@ -6,6 +6,7 @@ import { initLogger } from './logger'
 import { initSecurity } from './security'
 import { initSettings } from './settings'
 import { acquireSingleInstance } from './single-instance'
+import { initTray } from './tray'
 import { initUpdater } from './updater'
 import { setWindowDefaults } from './window'
 
@@ -55,7 +56,7 @@ export function bootstrap(config: AppConfig): boolean {
     initLicense(config.license)
   }
   if (config.features?.tray) {
-    // 系统托盘
+    initTray()
   }
   if (config.features?.notify) {
     // 系统通知
