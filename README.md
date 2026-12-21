@@ -179,6 +179,26 @@ preload 必须一个通道一个方法，**不要暴露通用的 `invoke(channel
 
 细节和验收见 [docs/ipc.md](./docs/ipc.md)。
 
+## 自动更新
+
+`features.updater` 打开后 `bootstrap` 自动初始化，启动 10 秒后查一次，有新版本后台静默下载，Windows 退出时自动装好：
+
+```ts
+import { updater } from '@thirty-coder/electron-base-kit'
+
+updater.onStatus((status) => {
+  // 推给界面：idle / checking / available / downloading / downloaded / ...
+})
+
+await updater.check()   // 手动检查
+updater.skip()          // 跳过当前版本，写入 settings
+updater.install()       // 已下载后立即重启安装（Windows）
+```
+
+- `update.url`（或 github 的 `owner` / `repo`）没填时不启用，记一条 warn，应用照常启动
+- macOS 和 Linux 非 AppImage 不自动安装，状态是 `manual-download`，带下载页地址
+- 打包配置要有 `publish` 段才会生成 `latest.yml`，产物传到 R2；细节和验收见 [docs/updater.md](./docs/updater.md)
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：

@@ -5,6 +5,7 @@ import { initLogger } from './logger'
 import { initSecurity } from './security'
 import { initSettings } from './settings'
 import { acquireSingleInstance } from './single-instance'
+import { initUpdater } from './updater'
 import { setWindowDefaults } from './window'
 
 function assertConfig(config: AppConfig): void {
@@ -47,7 +48,7 @@ export function bootstrap(config: AppConfig): boolean {
 
   // 可选能力，由 app.config.json 的 features 控制
   if (config.features?.updater) {
-    // 自动更新
+    initUpdater(config.update)
   }
   if (config.features?.license) {
     // 授权校验

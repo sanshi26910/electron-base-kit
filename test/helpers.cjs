@@ -1,11 +1,13 @@
 const Module = require('node:module')
 const path = require('node:path')
 const stub = require('./electron-stub.cjs')
+const updaterStub = require('./updater-stub.cjs')
 
 const originalLoad = Module._load
 
 Module._load = function load(request, ...rest) {
   if (request === 'electron') return stub
+  if (request === 'electron-updater') return updaterStub
   return originalLoad.call(this, request, ...rest)
 }
 
@@ -18,4 +20,4 @@ function freshKit() {
   return require('../dist/index.js')
 }
 
-module.exports = { stub, freshKit }
+module.exports = { stub, updaterStub, freshKit }

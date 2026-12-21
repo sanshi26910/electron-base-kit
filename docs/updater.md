@@ -106,12 +106,12 @@ Windows 用默认的 per-user NSIS 安装，不需要管理员权限，静默安
 
 `downloadUrl` 不填时：`generic` 用 `url`，`github` 用 `https://github.com/<owner>/<repo>/releases/latest`。
 
-配置不对时按可选能力的约定处理——记一条 error 日志，应用照常启动：
+配置缺项时不启用，记一条 warn，应用照常启动（脚手架生成的空项目就是这种状态）：
 
 ```
-updater: generic 需要 update.url
-updater: github 需要 update.owner 和 update.repo
-updater: 不支持的 provider "s3"
+WARN  [updater] 未配置 update.url，跳过自动更新
+WARN  [updater] 未配置 update.owner 或 update.repo，跳过自动更新
+ERROR [updater] 不支持的 provider "s3"
 ```
 
 这时所有方法变空操作：`check()` 返回 `{ state: 'idle' }`，`install()` / `skip()` 返回 `false`，不抛错。业务 UI 不用判断能力开没开。
@@ -214,7 +214,7 @@ updater.onStatus((status) => ipc.send(CH.updaterStatus, status))
 `features.updater` 为 `true`，`update.url` 删掉，`pnpm dev`。
 
 - 应用正常启动，窗口出来
-- 日志有 `ERROR [updater] generic 需要 update.url`
+- 日志有 `WARN [updater] 未配置 update.url，跳过自动更新`
 - `updater.check()` 返回 `{ state: 'idle' }`，不抛错
 
 ### 2. 开发模式

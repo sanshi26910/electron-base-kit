@@ -21,6 +21,12 @@ export interface UpdateConfig {
   owner?: string
   /** github 时必填 */
   repo?: string
+  /** 启动 10 秒后自动检查一次，默认 true */
+  autoCheck?: boolean
+  /** 发现新版本自动下载，默认 true。false 时停在 available 等业务调 download() */
+  autoDownload?: boolean
+  /** manual-download 里的下载页地址。不填时 generic 用 url，github 用 releases/latest */
+  downloadUrl?: string
 }
 
 export interface LicenseConfig {
