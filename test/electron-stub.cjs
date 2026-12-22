@@ -114,6 +114,8 @@ class BrowserWindow extends EventEmitter {
   }
 }
 
+BrowserWindow.getFocusedWindow = () => [...instances].reverse().find((win) => win.focused) ?? null
+
 const screen = new EventEmitter()
 screen.getAllDisplays = () => displays
 screen.getPrimaryDisplay = () => displays[0]
@@ -280,15 +282,18 @@ const globalShortcut = {
 const dialogCalls = []
 let dialogOpenResult = { canceled: true, filePaths: [] }
 let dialogSaveResult = { canceled: true, filePath: undefined }
+let dialogError = null
 
 const dialog = {
-  showOpenDialog: (...args) => {
+  showOpenDialog: async (...args) => {
     dialogCalls.push({ kind: 'open', args })
-    return Promise.resolve(dialogOpenResult)
+    if (dialogError) throw dialogError
+    return dialogOpenResult
   },
-  showSaveDialog: (...args) => {
+  showSaveDialog: async (...args) => {
     dialogCalls.push({ kind: 'save', args })
-    return Promise.resolve(dialogSaveResult)
+    if (dialogError) throw dialogError
+    return dialogSaveResult
   },
 }
 
@@ -528,10 +533,14 @@ module.exports = {
     setSaveResult: (result) => {
       dialogSaveResult = result
     },
+    setError: (error) => {
+      dialogError = error
+    },
     reset: () => {
       dialogCalls.length = 0
       dialogOpenResult = { canceled: true, filePaths: [] }
       dialogSaveResult = { canceled: true, filePath: undefined }
+      dialogError = null
     },
   },
   __clipboard: {

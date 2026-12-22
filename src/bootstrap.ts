@@ -1,6 +1,7 @@
 import type { AppConfig } from '../types'
 import { initCrash } from './crash'
 import { initDeepLink } from './deeplink'
+import { initDialog } from './dialog'
 import { initLicense } from './license'
 import { initLogger } from './logger'
 import { initNotify } from './notify'
@@ -67,7 +68,7 @@ export function bootstrap(config: AppConfig): boolean {
     initShortcut()
   }
   if (config.features?.dialog) {
-    // 文件对话框
+    initDialog()
   }
   if (config.features?.clipboard) {
     // 剪贴板

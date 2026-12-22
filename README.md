@@ -276,6 +276,24 @@ shortcut.isRegistered('CommandOrControl+Alt+Space')
 - Linux 只有 X11 可用，Wayland 下注册返回 `false`；macOS 媒体键需要辅助功能授权
 - 细节和验收见 [docs/shortcut.md](./docs/shortcut.md)
 
+## 文件对话框
+
+`features.dialog` 打开后，主进程调用，渲染进程通过 IPC 转发：
+
+```ts
+import { dialog } from '@thirty-coder/electron-base-kit'
+
+const file = await dialog.openFile()          // 单个文件，取消 null
+const files = await dialog.openFiles()        // 多个文件，取消 []
+const dir = await dialog.selectDirectory()    // 目录，取消 null
+const target = await dialog.save()            // 保存路径，取消 null
+```
+
+- 默认记住上次选择的目录（`settings` 的 `dialog.lastDir`），传 `defaultPath` 覆盖，`remember: false` 关闭
+- 有聚焦窗口时挂在窗口上（macOS 是 sheet）
+- 只返回路径，不读写文件；能力没开或底层抛错返回空值并记日志
+- 细节和验收见 [docs/dialog.md](./docs/dialog.md)
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：
