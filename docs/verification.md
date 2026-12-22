@@ -8,7 +8,31 @@
 
 - `pnpm test`：246 个用例全部通过，覆盖下面每一项能力的边界、状态流转、异常隔离
 - 模板生成：用全部 8 项能力生成项目，`vue-tsc --noEmit` 通过；再用仅 `notify` 的最小组合生成项目，类型检查通过，未选能力的代码块和通道被完整裁掉
+- 验证 demo：8 项能力各生成一个独立 demo（见下一节），逐个 `vue-tsc --noEmit` 通过，能力开关只有对应项为 true，未选能力的代码块和 IPC 通道全部裁掉
 - 未验证：真实 Electron 运行时和界面交互；Windows / Linux 真机（本轮自动验证只在 macOS 上执行）；真实更新产物和真实授权签发
+
+## 验证用 demo
+
+每项能力一个独立 demo，位于 `electron-base/.demos/demo-<能力>`，只启用该项能力。在 `electron-base` 下执行 `pnpm demos` 重新生成，运行方式和每个 demo 的补充说明见 `.demos/README.md`。
+
+用独立 demo 而不是一个全能力 demo 的原因：
+
+- 不少验收步骤要改配置或故意写错（删 `update.url`、写错托盘图标路径、改 `update.url` 指向本地源），分开后互不影响
+- 快捷键、托盘、单实例这类能力同时开在一个应用里会互相干扰
+- 顺便验证每项能力单独启用时模板裁剪正确、类型检查通过
+
+| 能力 | demo | demo 里额外准备了什么 |
+| --- | --- | --- |
+| 自动更新 | `demo-updater` | 首页加「跳过此版本」；`feed/` 和 `scripts/serve-feed.mjs` 本地更新源，macOS 打包后验证 manual-download / not-available / 网络失败 |
+| 授权校验 | `demo-license` | `keys/` 测试密钥对，公钥已写进配置；`node sign-license.mjs` 签测试码（`--machine`、`--days -1`） |
+| 系统托盘 | `demo-tray` | 首页加「设置未读角标 / 清除角标」 |
+| 系统通知 | `demo-notify` | 首页加「发送静默通知」 |
+| 全局快捷键 | `demo-shortcut` | `scripts/occupy.mjs` 占用快捷键，验证冲突 |
+| 文件对话框 | `demo-dialog` | 无，模板首页即可 |
+| 剪贴板 | `demo-clipboard` | 无，模板首页即可 |
+| 开机自启 | `demo-autolaunch` | 无，开发模式验证失败提示，打包后验证开关 |
+
+demo 的 `node_modules` 从 `.demo/node_modules` 克隆，里面的 kit 是本地未发版构建，不要在 demo 里重新 install。
 
 ## 能力对照
 
@@ -26,7 +50,7 @@
 - 监听器异常隔离、重复 `check()` 共用请求、`autoCheck` 10 秒触发、能力关闭时空操作
 - 模板：首页更新状态文案与按钮、IPC 通道、`app.config.json` 默认 `update.url` 为空
 
-需要手动验证（步骤见 [docs/updater.md](./updater.md)「验收」1–8）：
+需要手动验证（在 `demo-updater` 里做，步骤见 [docs/updater.md](./updater.md)「验收」1–8）：
 
 1. 配置校验：`features.updater` 为 `true`、删掉 `update.url`，启动正常并出现 warn
 2. 开发模式：日志有 `开发模式不检查更新`，没有网络请求
@@ -52,7 +76,7 @@
 - 机器码 32 位十六进制，重复读取和重启都稳定
 - 模板：首页授权状态、机器码展示、激活输入
 
-需要手动验证（步骤见 [docs/license.md](./license.md)「验收」）：
+需要手动验证（在 `demo-license` 里做，步骤见 [docs/license.md](./license.md)「验收」）：
 
 1. 启动模板项目，确认机器码为 32 位十六进制，重启后不变
 2. 用文档里的签发方式生成密钥对，公钥填进 `app.config.json`，签发一张有效期一年的码，在首页粘贴激活，重启后仍是已授权
@@ -72,7 +96,7 @@
 - 销毁重建、退出时自动销毁、创建前调用 `setMenu` / `setTooltip` 不报错
 - 模板：默认托盘图标、`electron/modules/tray.ts`、首页无额外入口
 
-需要手动验证（步骤见 [docs/tray.md](./tray.md)「验收」1–6）：
+需要手动验证（在 `demo-tray` 里做，步骤见 [docs/tray.md](./tray.md)「验收」1–6）：
 
 1. 托盘图标出现、悬停显示应用名、右键菜单三项
 2. 菜单点「显示主窗口」唤起并聚焦
@@ -93,7 +117,7 @@
 - Windows 设 AppUserModelID，其他平台不设；未启用时不设
 - 模板：首页「发送测试通知」、点击通知唤起窗口并回显 id
 
-需要手动验证（步骤见 [docs/notify.md](./notify.md)「验收」1–5）：
+需要手动验证（在 `demo-notify` 里做，步骤见 [docs/notify.md](./notify.md)「验收」1–5）：
 
 1. 点「发送测试通知」系统弹出通知，日志有 `INFO [notify] 发送通知`
 2. 点通知本体，主窗口唤起并聚焦，页面显示「点击了通知：test」
@@ -111,7 +135,7 @@
 - 注销、注销后重新注册、注销全部、退出时自动注销全部
 - 模板：启动注册 `CommandOrControl+Alt+Space` 唤起主窗口，首页显示注册状态
 
-需要手动验证（步骤见 [docs/shortcut.md](./shortcut.md)「验收」1–4）：
+需要手动验证（在 `demo-shortcut` 里做，步骤见 [docs/shortcut.md](./shortcut.md)「验收」1–4）：
 
 1. 最小化或关掉窗口，按 `CommandOrControl+Alt+Space`，主窗口回到前台并聚焦
 2. 先用别的应用占用同一组合再启动，日志有 warn，首页显示「未注册」，应用不崩
@@ -129,7 +153,7 @@
 - 底层抛错记 error 返回空值
 - 模板：首页三个按钮和结果展示、IPC 通道
 
-需要手动验证（步骤见 [docs/dialog.md](./dialog.md)「验收」1–6）：
+需要手动验证（在 `demo-dialog` 里做，步骤见 [docs/dialog.md](./dialog.md)「验收」1–6）：
 
 1. 点「打开文件」弹出系统对话框，确认后页面显示完整路径
 2. 取消后页面显示「已取消」，不报错
@@ -150,7 +174,7 @@
 - 底层抛错记 error 返回空值
 - 模板：首页复制 / 读取文本，复制 64×64 图片 / 读取并显示图片
 
-需要手动验证（步骤见 [docs/clipboard.md](./clipboard.md)「验收」1–5）：
+需要手动验证（在 `demo-clipboard` 里做，步骤见 [docs/clipboard.md](./clipboard.md)「验收」1–5）：
 
 1. 输入文字点「复制文本」，切到别的应用能粘贴出来
 2. 在别的应用复制文字，回来点「读取文本」能显示
@@ -171,7 +195,7 @@
 - 底层抛错记 error 返回 `false`
 - 模板：首页显示状态、开关按钮、开发模式失败提示
 
-需要手动验证（步骤见 [docs/autolaunch.md](./autolaunch.md)「验收」1–5）：
+需要手动验证（在 `demo-autolaunch` 里做，步骤见 [docs/autolaunch.md](./autolaunch.md)「验收」1–5）：
 
 1. `pnpm dev` 下点开启返回失败，日志有「开发模式下不写入开机自启」
 2. macOS 打包 `.app` 放到「应用程序」后开启，系统登录项里出现，重启电脑自动启动；弹出确认时允许后状态保持已开启
