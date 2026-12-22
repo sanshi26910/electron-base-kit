@@ -212,16 +212,25 @@ const nativeImage = {
       path: file,
       isEmpty: () => !exists,
       toDataURL: () => (exists ? 'data:image/png;base64,STUB' : ''),
+      toPNG: () => (exists ? Buffer.from('png-from-file') : Buffer.alloc(0)),
     }
   },
   createFromDataURL: (url) => ({
     dataUrl: url,
     isEmpty: () => !url,
     toDataURL: () => url,
+    toPNG: () => (url ? Buffer.from('png-from-dataurl') : Buffer.alloc(0)),
+  }),
+  createFromBuffer: (buffer) => ({
+    buffer,
+    isEmpty: () => !buffer || buffer.length === 0,
+    toDataURL: () => `data:image/png;base64,${Buffer.from(buffer).toString('base64')}`,
+    toPNG: () => Buffer.from(buffer),
   }),
   createEmpty: () => ({
     isEmpty: () => true,
     toDataURL: () => '',
+    toPNG: () => Buffer.alloc(0),
   }),
 }
 
@@ -297,26 +306,53 @@ const dialog = {
   },
 }
 
-/* ---------- 剪贴板 ---------- */
+/* ---------- 剪贴板（Electron 45+ W3C 异步 API） ---------- */
 
-const clip = { text: '', image: null, cleared: 0 }
+class ClipboardItem {
+  constructor(items) {
+    this._items = items
+    this.types = Object.keys(items)
+  }
+
+  async getType(type) {
+    if (!(type in this._items)) throw new Error(`没有类型：${type}`)
+    return this._items[type]
+  }
+}
+
+const clip = { text: '', items: [], cleared: 0 }
+let clipError = null
+
+function assertClip() {
+  if (clipError) throw clipError
+}
 
 const clipboard = {
-  writeText: (text) => {
+  writeText: async (text) => {
+    assertClip()
     clip.text = text
   },
-  readText: () => clip.text,
-  writeImage: (image) => {
-    clip.image = image
+  readText: async () => {
+    assertClip()
+    return clip.text
   },
-  readImage: () =>
-    clip.image ?? {
-      isEmpty: () => true,
-      toDataURL: () => '',
-    },
+  write: async (items) => {
+    assertClip()
+    clip.items = items
+  },
+  read: async () => {
+    assertClip()
+    return clip.items
+  },
+  has: async (mime) => {
+    assertClip()
+    if (clip.items.some((item) => item.types.includes(mime))) return true
+    return mime === 'text/plain' && clip.text !== ''
+  },
   clear: () => {
+    assertClip()
     clip.text = ''
-    clip.image = null
+    clip.items = []
     clip.cleared += 1
   },
 }
@@ -384,6 +420,7 @@ module.exports = {
   Menu,
   nativeImage,
   Notification,
+  ClipboardItem,
   globalShortcut,
   dialog,
   clipboard,
@@ -547,16 +584,20 @@ module.exports = {
     get text() {
       return clip.text
     },
-    get image() {
-      return clip.image
+    get items() {
+      return clip.items.slice()
     },
     get cleared() {
       return clip.cleared
     },
+    setError: (error) => {
+      clipError = error
+    },
     reset: () => {
       clip.text = ''
-      clip.image = null
+      clip.items = []
       clip.cleared = 0
+      clipError = null
     },
   },
   __login: {

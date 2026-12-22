@@ -27,7 +27,7 @@
     "release": "node scripts/release.mjs"
   },
   "peerDependencies": {
-    "electron": ">=30"
+    "electron": ">=45"
   },
   "devDependencies": {
     "electron": "^45.6.0",

@@ -294,6 +294,27 @@ const target = await dialog.save()            // 保存路径，取消 null
 - 只返回路径，不读写文件；能力没开或底层抛错返回空值并记日志
 - 细节和验收见 [docs/dialog.md](./docs/dialog.md)
 
+## 剪贴板
+
+`features.clipboard` 打开后生效，基于 Electron 45 的异步剪贴板 API：
+
+```ts
+import { clipboard } from '@thirty-coder/electron-base-kit'
+
+await clipboard.writeText('hello')
+await clipboard.readText()
+
+await clipboard.writeImage(dataUrlOrFilePath)   // PNG dataURL 或本地文件绝对路径
+await clipboard.readImage()                     // 返回 PNG dataURL，没有图片返回 ''
+
+clipboard.clear()
+```
+
+- 图片统一用 PNG dataURL 进出，能直接跨 IPC、塞进 `<img>`
+- 日志只记长度不记内容，剪贴板里可能是密码
+- 能力没开或底层抛错返回空值（`''` / `false`）并记日志
+- 细节和验收见 [docs/clipboard.md](./docs/clipboard.md)
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：

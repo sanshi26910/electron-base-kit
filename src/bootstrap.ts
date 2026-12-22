@@ -1,4 +1,5 @@
 import type { AppConfig } from '../types'
+import { initClipboard } from './clipboard'
 import { initCrash } from './crash'
 import { initDeepLink } from './deeplink'
 import { initDialog } from './dialog'
@@ -71,7 +72,7 @@ export function bootstrap(config: AppConfig): boolean {
     initDialog()
   }
   if (config.features?.clipboard) {
-    // 剪贴板
+    initClipboard()
   }
   if (config.features?.autolaunch) {
     // 开机自启

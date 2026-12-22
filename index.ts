@@ -12,6 +12,7 @@ export type {
 } from './types'
 
 export type { CrashApi, CrashListener, CrashReport } from './src/crash'
+export type { ClipboardApi } from './src/clipboard'
 export type { DeepLinkApi } from './src/deeplink'
 export type { DialogApi, DialogFilter, DialogOptions } from './src/dialog'
 export type { IpcApi, IpcHandler, IpcResult } from './src/ipc'
@@ -27,6 +28,7 @@ export type { CreateWindowOptions } from './src/window'
 
 export { bootstrap } from './src/bootstrap'
 export { crash } from './src/crash'
+export { clipboard } from './src/clipboard'
 export { deepLink } from './src/deeplink'
 export { dialog } from './src/dialog'
 export { ipc } from './src/ipc'
