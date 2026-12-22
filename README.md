@@ -315,6 +315,25 @@ clipboard.clear()
 - 能力没开或底层抛错返回空值（`''` / `false`）并记日志
 - 细节和验收见 [docs/clipboard.md](./docs/clipboard.md)
 
+## 开机自启
+
+`features.autolaunch` 打开后生效，主进程调用，渲染进程通过 IPC 转发：
+
+```ts
+import { autolaunch } from '@thirty-coder/electron-base-kit'
+
+autolaunch.isEnabled()
+autolaunch.enable()
+autolaunch.disable()
+autolaunch.set(true)
+autolaunch.supported
+```
+
+- 开发模式（`!app.isPackaged`）不写入，返回 `false` 并记 warn，避免把 Electron 可执行文件写进登录项
+- macOS / Windows 走 `app.setLoginItemSettings` 并回读确认；macOS 13+ 需要用户批准时返回 `false`
+- Linux 自己写 `$XDG_CONFIG_HOME/autostart/<appId>.desktop`，AppImage 用 `APPIMAGE` 环境变量作为启动路径
+- 细节和验收见 [docs/autolaunch.md](./docs/autolaunch.md)
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：

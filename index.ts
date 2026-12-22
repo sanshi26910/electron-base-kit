@@ -10,6 +10,7 @@ export type {
   UpdateProvider,
   WindowConfig,
 } from './types'
+export type { AutolaunchApi } from './src/autolaunch'
 
 export type { CrashApi, CrashListener, CrashReport } from './src/crash'
 export type { ClipboardApi } from './src/clipboard'
@@ -27,6 +28,7 @@ export type { UpdaterApi, UpdaterListener, UpdaterStatus } from './src/updater'
 export type { CreateWindowOptions } from './src/window'
 
 export { bootstrap } from './src/bootstrap'
+export { autolaunch } from './src/autolaunch'
 export { crash } from './src/crash'
 export { clipboard } from './src/clipboard'
 export { deepLink } from './src/deeplink'

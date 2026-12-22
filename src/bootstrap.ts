@@ -1,4 +1,5 @@
 import type { AppConfig } from '../types'
+import { initAutolaunch } from './autolaunch'
 import { initClipboard } from './clipboard'
 import { initCrash } from './crash'
 import { initDeepLink } from './deeplink'
@@ -75,7 +76,7 @@ export function bootstrap(config: AppConfig): boolean {
     initClipboard()
   }
   if (config.features?.autolaunch) {
-    // 开机自启
+    initAutolaunch(config.appId)
   }
 
   return true
