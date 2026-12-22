@@ -12,6 +12,7 @@ const appHandlers = {}
 const lastHandlers = {}
 let displays = [{ workArea: { x: 0, y: 0, width: 1440, height: 900 } }]
 let packaged = false
+let appReady = true
 let lockCalls = 0
 let lockFails = false
 let quitCount = 0
@@ -358,7 +359,7 @@ module.exports = {
     getName: () => 'TestApp',
     getVersion: () => '0.1.0',
     getAppPath: () => '/app',
-    isReady: () => true,
+    isReady: () => appReady,
     dock: {
       setBadge: (text) => {
         dockBadges.push(text)
@@ -439,6 +440,9 @@ module.exports = {
   },
   __setPackaged: (next) => {
     packaged = next
+  },
+  __setReady: (next) => {
+    appReady = next
   },
   __crash: {
     get exitCodes() {

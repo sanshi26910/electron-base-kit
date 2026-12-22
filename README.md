@@ -256,6 +256,26 @@ notify.onClick(({ id }) => {
 - Windows 上 `bootstrap` 自动设 `AppUserModelId`，否则打包后通知不显示
 - 细节见 [docs/notify.md](./docs/notify.md)
 
+## 全局快捷键
+
+`features.shortcut` 打开后，主进程注册系统级快捷键，退出时自动注销：
+
+```ts
+import { shortcut } from '@thirty-coder/electron-base-kit'
+
+shortcut.register('CommandOrControl+Alt+Space', () => {
+  focusWindow('main')
+})
+
+shortcut.unregister('CommandOrControl+Alt+Space')
+shortcut.isRegistered('CommandOrControl+Alt+Space')
+```
+
+- 写法不对、被其他应用占用、重复注册都返回 `false` 并记日志，不抛错
+- 回调抛错会被接住，不影响快捷键本身
+- Linux 只有 X11 可用，Wayland 下注册返回 `false`；macOS 媒体键需要辅助功能授权
+- 细节和验收见 [docs/shortcut.md](./docs/shortcut.md)
+
 ## 配置
 
 `app.config.json` 由业务项目维护，结构对应 `AppConfig` 类型：

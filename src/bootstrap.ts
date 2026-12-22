@@ -6,6 +6,7 @@ import { initLogger } from './logger'
 import { initNotify } from './notify'
 import { initSecurity } from './security'
 import { initSettings } from './settings'
+import { initShortcut } from './shortcut'
 import { acquireSingleInstance } from './single-instance'
 import { initTray } from './tray'
 import { initUpdater } from './updater'
@@ -63,7 +64,7 @@ export function bootstrap(config: AppConfig): boolean {
     initNotify(config.appId)
   }
   if (config.features?.shortcut) {
-    // 全局快捷键
+    initShortcut()
   }
   if (config.features?.dialog) {
     // 文件对话框
